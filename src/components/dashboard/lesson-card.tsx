@@ -41,7 +41,7 @@ export default function LessonCard({ lesson, isCompleted = false }: LessonCardPr
           </Button>
         ) : (
           <Button asChild className="w-full">
-            <Link href="#">Start Lesson <ArrowRight className="ml-2 h-4 w-4" /></Link>
+            <Link href={`/lessons/${lesson.id}`}>Start Lesson <ArrowRight className="ml-2 h-4 w-4" /></Link>
           </Button>
         )}
       </CardFooter>
