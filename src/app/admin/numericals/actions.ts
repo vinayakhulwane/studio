@@ -134,7 +134,8 @@ export async function updateNumerical(problemId: string, formData: FormData) {
     revalidatePath(`/admin/numericals/${problemId}`);
     return { success: true, problem: finalProblem };
 
-  } catch (error: any)      return { success: false, errors: { form: [error.message] } };
+  } catch (error: any) {
+    return { success: false, errors: { form: [error.message] } };
   }
 }
 
