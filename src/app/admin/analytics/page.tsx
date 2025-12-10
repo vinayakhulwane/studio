@@ -90,7 +90,7 @@ export default function AnalyticsPage() {
 
                   return (
                     <Collapsible asChild key={student.id} open={isOpen} onOpenChange={() => toggleUser(student.id)}>
-                      <tbody>
+                      <>
                         <TableRow className="cursor-pointer">
                           <TableCell>
                             <CollapsibleTrigger asChild>
@@ -161,7 +161,7 @@ export default function AnalyticsPage() {
                             </TableCell>
                           </TableRow>
                         </CollapsibleContent>
-                      </tbody>
+                      </>
                     </Collapsible>
                   );
                 })}
