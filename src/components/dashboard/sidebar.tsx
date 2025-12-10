@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { BarChart3, BookOpen, Settings, Users, LineChart, PlusSquare } from 'lucide-react';
+import { BarChart3, BookOpen, Settings, Users, LineChart, PlusSquare, Calculator } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -46,6 +46,13 @@ export default function Sidebar() {
                 >
                   <PlusSquare className="h-4 w-4" />
                   Lesson Management
+                </Link>
+                <Link
+                  href="/admin/numericals"
+                  className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary"
+                >
+                  <Calculator className="h-4 w-4" />
+                  Numerical Management
                 </Link>
               </>
             ) : (
