@@ -1,5 +1,6 @@
 'use client';
 import type React from 'react';
+import { useEffect } from 'react';
 import Sidebar from './sidebar';
 import Header from './header';
 import { useUser } from '@/contexts/user-context';
@@ -9,12 +10,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const { user } = useUser();
   const router = useRouter();
 
-  if (!user) {
-    // This can happen on initial load or if context is lost.
-    // Redirecting from here is a fallback.
-    if (typeof window !== 'undefined') {
+  useEffect(() => {
+    if (!user) {
       router.push('/login');
     }
+  }, [user, router]);
+
+  if (!user) {
+    // Return null or a loading spinner while redirecting
     return null;
   }
 
