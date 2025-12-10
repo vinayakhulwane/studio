@@ -272,5 +272,5 @@ export default function NumericalManagementPage() {
         )}
       </main>
     </DashboardLayout>
-
-    
+  );
+}
