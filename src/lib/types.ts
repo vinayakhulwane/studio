@@ -6,6 +6,7 @@ export type User = {
   active: boolean;
   createdAt: string;
   password?: string;
+  permissions?: ('lesson_editor')[];
 };
 
 export type Step = {
@@ -42,4 +43,57 @@ export type LessonResult = {
     correct: boolean;
   }[];
   finalAnswers: Record<string, any>;
+};
+
+// Numerical Problem Types
+
+export type GivenData = {
+  id: string;
+  symbol: string;
+  meaning: string;
+  value: string;
+  unit: string;
+};
+
+export type NumericalProblemStep = {
+  id: string;
+  type: 'info' | 'numeric_input' | 'multi_numeric_input' | 'formula' | 'conceptual_question';
+  title: string;
+  question: string;
+  hint: string;
+  points: number;
+  lockNextUntilCorrect?: boolean;
+  // Type-specific fields
+  correctAnswer?: number;
+  tolerance?: { type: 'absolute' | 'percentage'; value: number };
+  expectedDecimalPlaces?: number;
+  fields?: { key: string; label: string; correctAnswer: number; tolerance: { type: 'absolute' | 'percentage'; value: number }; }[];
+  equation?: string;
+  expectedKeywords?: string[];
+};
+
+export type NumericalProblem = {
+  id: string;
+  title: string;
+  unit: string;
+  difficulty: 'Easy' | 'Medium' | 'Hard';
+  language: 'English' | 'Hindi' | 'Both';
+  protected: boolean;
+  allowBackNavigation: boolean;
+  ownerId: string;
+  createdAt: string;
+  updatedAt: string;
+  status: 'Draft' | 'Published' | 'Protected';
+  steps: NumericalProblemStep[];
+  givenData: GivenData[];
+};
+
+export type NumericalProblemVersion = {
+  id: string;
+  numericalId: string;
+  versionNumber: number;
+  data: NumericalProblem;
+  editorId: string;
+  createdAt: string;
+  changeSummary: string;
 };

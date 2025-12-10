@@ -23,7 +23,12 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     try {
       const storedUser = localStorage.getItem('currentUser');
       if (storedUser) {
-        setCurrentUser(JSON.parse(storedUser));
+        const parsedUser = JSON.parse(storedUser);
+        // Add permissions if they don't exist for admin users
+        if ((parsedUser.role === 'admin' || parsedUser.role === 'superadmin') && !parsedUser.permissions) {
+          parsedUser.permissions = ['lesson_editor'];
+        }
+        setCurrentUser(parsedUser);
       }
     } catch (error) {
       console.error('Could not parse user from localStorage', error);
@@ -32,7 +37,11 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const setUserAndPersist = (user: User | null) => {
+    if (user && (user.role === 'admin' || user.role === 'superadmin') && !user.permissions) {
+        user.permissions = ['lesson_editor'];
+    }
     setCurrentUser(user);
+
     if (user) {
       localStorage.setItem('currentUser', JSON.stringify(user));
     } else {
@@ -47,14 +56,24 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
       active: true,
       ...user,
     };
+    if ((newUser.role === 'admin' || newUser.role === 'superadmin')) {
+      newUser.permissions = ['lesson_editor'];
+    }
     setUsers((prevUsers) => [...prevUsers, newUser]);
   };
 
   const updateUser = (userId: string, updatedUserData: Partial<Omit<User, 'id'>>) => {
     setUsers((prevUsers) =>
-      prevUsers.map((user) =>
-        user.id === userId ? { ...user, ...updatedUserData } : user
-      )
+      prevUsers.map((user) => {
+        if (user.id === userId) {
+          const updatedUser = { ...user, ...updatedUserData };
+          if ((updatedUser.role === 'admin' || updatedUser.role === 'superadmin') && !updatedUser.permissions) {
+            updatedUser.permissions = ['lesson_editor'];
+          }
+          return updatedUser;
+        }
+        return user;
+      })
     );
   };
   

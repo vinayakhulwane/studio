@@ -1,0 +1,116 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
+import { NumericalProblemSchema } from '@/lib/validators';
+import { numericalProblems, numericalProblemVersions } from '@/lib/numericals-data';
+import type { NumericalProblem } from '@/lib/types';
+import { users } from '@/lib/data'; // Assuming users are here to check roles
+
+// This is a simplified permission check. A real app would use a more robust system.
+const checkPermissions = (userId: string, problem?: NumericalProblem) => {
+    const user = users.find(u => u.id === userId);
+    if (!user) throw new Error('User not found.');
+
+    if (user.role === 'superadmin') return true;
+    if (user.role === 'admin' && (!problem || !problem.protected)) return true;
+    if (user.role === 'instructor' && problem?.ownerId === userId && !problem.protected) return true;
+    
+    if (!problem) { // For create
+      if (user.role === 'instructor' || user.role === 'admin') return true;
+    }
+
+    throw new Error('You do not have permission to perform this action.');
+};
+
+const createVersion = (problem: NumericalProblem, editorId: string, summary: string) => {
+    const newVersion = {
+        id: `ver-${Date.now()}`,
+        numericalId: problem.id,
+        versionNumber: (numericalProblemVersions.filter(v => v.numericalId === problem.id).length) + 1,
+        data: JSON.parse(JSON.stringify(problem)), // Deep copy
+        editorId: editorId,
+        createdAt: new Date().toISOString(),
+        changeSummary: summary,
+    };
+    numericalProblemVersions.push(newVersion);
+};
+
+
+export async function createNumerical(formData: FormData) {
+  const rawData = Object.fromEntries(formData.entries());
+  // This is a placeholder for a real user session
+  const userId = 'user-2'; 
+  checkPermissions(userId);
+
+  const newProblemData = {
+      ...JSON.parse(rawData.problemData as string),
+      id: `num-${Date.now()}`,
+      ownerId: userId,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+  };
+  
+  const validation = NumericalProblemSchema.safeParse(newProblemData);
+
+  if (!validation.success) {
+    return { success: false, errors: validation.error.flatten().fieldErrors };
+  }
+
+  numericalProblems.push(validation.data);
+  createVersion(validation.data, userId, 'Initial creation.');
+
+  revalidatePath('/admin/numericals');
+  return { success: true, problem: validation.data };
+}
+
+export async function updateNumerical(problemId: string, formData: FormData) {
+  const rawData = Object.fromEntries(formData.entries());
+  const userId = 'user-2'; // Placeholder user
+  
+  const existingProblem = numericalProblems.find(p => p.id === problemId);
+  if (!existingProblem) throw new Error('Problem not found');
+
+  checkPermissions(userId, existingProblem);
+  
+  const updatedProblemData = {
+    ...existingProblem,
+    ...JSON.parse(rawData.problemData as string),
+    updatedAt: new Date().toISOString(),
+  };
+
+  const validation = NumericalProblemSchema.safeParse(updatedProblemData);
+
+  if (!validation.success) {
+    return { success: false, errors: validation.error.flatten().fieldErrors };
+  }
+  
+  const index = numericalProblems.findIndex(p => p.id === problemId);
+  numericalProblems[index] = validation.data;
+  createVersion(validation.data, userId, 'Problem updated.');
+
+
+  revalidatePath('/admin/numericals');
+  revalidatePath(`/admin/numericals/${problemId}`);
+  return { success: true, problem: validation.data };
+}
+
+export async function deleteNumerical(problemId: string) {
+    const userId = 'user-2'; // Placeholder user
+    const index = numericalProblems.findIndex(p => p.id === problemId);
+
+    if (index === -1) throw new Error('Problem not found');
+    
+    checkPermissions(userId, numericalProblems[index]);
+
+    numericalProblems.splice(index, 1);
+    
+    // Also remove versions
+    const versionsIndex = numericalProblemVersions.findIndex(v => v.numericalId === problemId);
+    if(versionsIndex !== -1) {
+        numericalProblemVersions.splice(versionsIndex, 1);
+    }
+
+    revalidatePath('/admin/numericals');
+    return { success: true };
+}

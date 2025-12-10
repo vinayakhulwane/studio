@@ -85,6 +85,13 @@ export default function Header() {
                   <PlusSquare className="h-5 w-5" />
                   Lesson Management
                 </Link>
+                <Link
+                  href="/admin/numericals"
+                  className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
+                >
+                  <Calculator className="h-5 w-5" />
+                  Numerical Management
+                </Link>
               </>
             ) : (
               <>
@@ -96,7 +103,7 @@ export default function Header() {
                   My Lessons
                 </Link>
                 <Link
-                  href="#"
+                  href="/progress"
                   className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
                 >
                   <BarChart3 className="h-5 w-5" />
