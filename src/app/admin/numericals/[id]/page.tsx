@@ -19,6 +19,7 @@ import {
   AlertTriangle,
   BrainCircuit,
   CheckCircle,
+  Copy
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/contexts/user-context';
@@ -91,17 +92,18 @@ export default function NumericalEditorPage() {
     mode: 'onChange',
   });
 
-  const { fields: givenDataFields, append: appendGivenData, remove: removeGivenData } = useFieldArray({
+  const { fields: givenDataFields, append: appendGivenData, remove: removeGivenData, move: moveGivenData } = useFieldArray({
     control: form.control,
     name: 'givenData',
   });
 
-  const { fields: stepsFields, append: appendStep, remove: removeStep, move: moveStep } = useFieldArray({
+  const { fields: stepsFields, append: appendStep, remove: removeStep, move: moveStep, insert: insertStep } = useFieldArray({
       control: form.control,
       name: 'steps',
   });
 
   useEffect(() => {
+    if (!user) return;
     if (id === 'new') {
       form.reset({
         title: '',
@@ -119,7 +121,7 @@ export default function NumericalEditorPage() {
     } else if (typeof id === 'string') {
       const existingProblem = numericalProblems.find((p) => p.id === id);
       if (existingProblem) {
-        form.reset(existingProblem);
+        form.reset(existingProblem as NumericalProblemFormValues);
       } else {
         toast({
           variant: 'destructive',
@@ -130,7 +132,7 @@ export default function NumericalEditorPage() {
       }
       setIsLoading(false);
     }
-  }, [id, router, toast, form, user?.id]);
+  }, [id, router, toast, form, user]);
   
   const handleSave = async (values: NumericalProblemFormValues, publish = false) => {
     setIsSaving(true);
@@ -160,7 +162,7 @@ export default function NumericalEditorPage() {
         if (id === 'new') {
             router.push(`/admin/numericals/${result.problem.id}`);
         }
-        form.reset(result.problem); // Resync form with saved data
+        form.reset(result.problem as NumericalProblemFormValues);
     } else {
          toast({
             variant: 'destructive',
@@ -195,17 +197,39 @@ export default function NumericalEditorPage() {
         question: '',
         hint: '',
         points: 1,
+        correctAnswer: 0,
+        tolerance: { type: 'absolute', value: 0.01 },
+    });
+  };
+
+  const handleDuplicateStep = (index: number) => {
+    const stepToDuplicate = form.getValues(`steps.${index}`);
+    insertStep(index + 1, {
+      ...stepToDuplicate,
+      id: `step-${Date.now()}`,
+      title: `${stepToDuplicate.title} (Copy)`,
     });
   };
 
   const moveStepCard = useCallback((dragIndex: number, hoverIndex: number) => {
     moveStep(dragIndex, hoverIndex);
   }, [moveStep]);
+
+  const handleExportJson = () => {
+    const data = form.getValues();
+    const jsonString = `data:text/json;charset=utf-8,${encodeURIComponent(
+      JSON.stringify(data, null, 2)
+    )}`;
+    const link = document.createElement("a");
+    link.href = jsonString;
+    link.download = `${data.title.replace(/\s+/g, '_').toLowerCase() || 'numerical-problem'}.json`;
+    link.click();
+  };
   
   const watchedEditorState = form.watch();
 
 
-  if (isLoading)
+  if (isLoading || !user)
     return (
       <DashboardLayout>
         <div>Loading...</div>
@@ -232,10 +256,10 @@ export default function NumericalEditorPage() {
                 >
                   Cancel
                 </Button>
-                <Button type="submit" disabled={isSaving}>
+                <Button type="submit" disabled={isSaving || !form.formState.isValid}>
                   {isSaving ? 'Saving...' : 'Save Draft'}
                 </Button>
-                <Button onClick={onPublish} type="button" disabled={isSaving || (form.watch('steps')?.length || 0) === 0}>
+                <Button onClick={onPublish} type="button" disabled={isSaving || !form.formState.isValid || (form.watch('steps')?.length || 0) === 0}>
                   {isSaving ? 'Publishing...' : 'Publish'}
                 </Button>
               </div>
@@ -398,15 +422,30 @@ export default function NumericalEditorPage() {
                     <CardContent>
                         <div className="space-y-4">
                         {givenDataFields.length > 0 && (
-                             <div className="grid grid-cols-[1fr_1fr_1fr_1fr_auto] gap-2 font-medium text-sm text-muted-foreground px-1">
+                             <div className="grid grid-cols-[auto_1fr_1fr_1fr_1fr_auto] gap-2 font-medium text-sm text-muted-foreground px-1 items-center">
+                                <span className="w-8"></span>
                                 <span>Symbol</span>
                                 <span>Meaning</span>
                                 <span>Value</span>
                                 <span>Unit</span>
+                                <span className="w-8"></span>
                             </div>
                         )}
                         {givenDataFields.map((field, index) => (
-                            <div key={field.id} className="grid grid-cols-[1fr_1fr_1fr_1fr_auto] gap-2 items-start">
+                            <div key={field.id} className="grid grid-cols-[auto_1fr_1fr_1fr_1fr_auto] gap-2 items-start">
+                                <TooltipProvider>
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                           <Button type="button" variant="ghost" size="icon" className="cursor-grab">
+                                              <GripVertical className="h-4 w-4" />
+                                          </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>Drag to reorder</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                </TooltipProvider>
+
                                 <FormField
                                     control={form.control}
                                     name={`givenData.${index}.symbol`}
@@ -484,7 +523,10 @@ export default function NumericalEditorPage() {
                 {/* C. Step Builder */}
                 <Card>
                   <CardHeader className="flex flex-row items-center justify-between">
-                    <CardTitle>C. Steps</CardTitle>
+                    <div className="space-y-1">
+                        <CardTitle>C. Steps</CardTitle>
+                        <CardDescription>Build the problem step-by-step.</CardDescription>
+                    </div>
                     <Button variant="outline" size="sm" type="button" onClick={handleAddStep}>
                       <PlusCircle className="mr-2 h-4 w-4" /> Add Step
                     </Button>
@@ -499,10 +541,10 @@ export default function NumericalEditorPage() {
                       <StepCard
                         key={step.id}
                         index={index}
-                        id={step.id}
-                        step={step}
+                        step={step as NumericalProblemStep}
                         moveStep={moveStepCard}
                         onDelete={() => removeStep(index)}
+                        onDuplicate={() => handleDuplicateStep(index)}
                       />
                     ))}
                   </CardContent>
@@ -510,7 +552,7 @@ export default function NumericalEditorPage() {
               </div>
 
               {/* Right Column - Preview & Utilities */}
-              <div className="col-span-1 flex flex-col gap-6">
+              <div className="col-span-1 flex flex-col gap-6 sticky top-6">
                 <LivePreviewPanel editorState={watchedEditorState} />
 
                 <Card>
@@ -538,9 +580,7 @@ export default function NumericalEditorPage() {
                       <Button
                         type="button"
                         variant="outline"
-                        onClick={() =>
-                          toast({ title: 'Not implemented in this step' })
-                        }
+                        onClick={handleExportJson}
                       >
                         Export JSON
                       </Button>

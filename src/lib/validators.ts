@@ -1,3 +1,4 @@
+'use server';
 import { z } from 'zod';
 
 const ToleranceSchema = z.object({
@@ -12,11 +13,11 @@ const MultiNumericFieldSchema = z.object({
   tolerance: ToleranceSchema,
 });
 
-const NumericalProblemStepSchema = z.object({
+export const NumericalProblemStepSchema = z.object({
   id: z.string().min(1),
   type: z.enum(['info', 'numeric_input', 'multi_numeric_input', 'formula', 'conceptual_question']),
   title: z.string().min(1, 'Step title is required.'),
-  question: z.string().min(1, 'Question text is required.'),
+  question: z.string().optional(),
   hint: z.string().optional(),
   points: z.number().min(0),
   lockNextUntilCorrect: z.boolean().optional(),
@@ -41,6 +42,9 @@ const NumericalProblemStepSchema = z.object({
     if (data.type === 'conceptual_question') {
         return data.expectedKeywords && data.expectedKeywords.length > 0;
     }
+    if(data.type === 'info') {
+        return data.question !== undefined;
+    }
     return true;
 }, {
     message: 'A step is missing required fields for its type.',
@@ -49,7 +53,7 @@ const NumericalProblemStepSchema = z.object({
 
 export const GivenDataSchema = z.object({
     id: z.string(),
-    symbol: z.string().min(1, { message: 'Symbol is required.' }).max(6, { message: 'Max 6 chars.'}),
+    symbol: z.string().min(1, { message: 'Symbol is required.' }).max(10, { message: 'Max 10 chars.'}),
     meaning: z.string().min(1, { message: 'Meaning is required.' }),
     value: z.string().min(1, { message: 'Value is required.' }),
     unit: z.string().optional(),
@@ -81,3 +85,4 @@ export const NumericalProblemSchema = z.object({
 
 
 export type NumericalProblemFormValues = z.infer<typeof NumericalProblemSchema>;
+export type NumericalProblemStepFormValues = z.infer<typeof NumericalProblemStepSchema>;
