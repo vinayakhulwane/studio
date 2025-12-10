@@ -19,6 +19,15 @@ export const users: User[] = [
     active: true,
     createdAt: '2023-01-10T08:00:00Z',
   },
+  {
+    id: 'user-3',
+    email: 'superadmin@gmail.com',
+    name: 'Super Admin',
+    role: 'superadmin',
+    password: '123456',
+    active: true,
+    createdAt: '2023-01-09T08:00:00Z',
+  },
 ];
 
 export const lessons: Lesson[] = [

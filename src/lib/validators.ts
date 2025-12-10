@@ -42,7 +42,8 @@ export const NumericalProblemStepSchema = z.object({
         return data.expectedKeywords && data.expectedKeywords.length > 0;
     }
     if(data.type === 'info') {
-        return data.question !== undefined;
+        // For info steps, question might be the main content block
+        return data.question !== undefined && data.question.length > 0;
     }
     return true;
 }, {
@@ -66,7 +67,7 @@ export const NumericalProblemSchema = z.object({
   language: z.enum(['English', 'Hindi', 'Both']),
   protected: z.boolean(),
   allowBackNavigation: z.boolean(),
-  ownerId: z.string().optional(),
+  ownerId: z.string().min(1, "Owner ID is required."),
   status: z.enum(['Draft', 'Published', 'Protected']),
   steps: z.array(NumericalProblemStepSchema).min(0),
   givenData: z.array(GivenDataSchema).optional(),
@@ -78,7 +79,7 @@ export const NumericalProblemSchema = z.object({
     }
     return true;
 }, {
-    message: "Symbols must be unique.",
+    message: "Given Data symbols must be unique.",
     path: ["givenData"],
 });
 

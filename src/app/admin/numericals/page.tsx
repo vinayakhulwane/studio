@@ -48,6 +48,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { deleteNumerical } from './actions';
 
 export default function NumericalManagementPage() {
   const { user } = useUser();
@@ -61,17 +62,41 @@ export default function NumericalManagementPage() {
       router.push('/');
     }
   }, [user, router]);
+  
+  // Re-sync with mock data in case of updates from editor
+  useEffect(() => {
+    setNumericals(initialNumericals);
+  }, []);
 
   if (!user || !user.permissions?.includes('lesson_editor')) {
     return null;
   }
+  
+  const canModifyProblem = (problem: NumericalProblem) => {
+    if (!user) return false;
+    if (user.role === 'superadmin') return true;
+    if (problem.protected) return false;
+    if (user.role === 'admin') return true;
+    if (user.role === 'instructor' && problem.ownerId === user.id) return true;
+    return false;
+  };
 
-  const handleDelete = (numericalId: string) => {
-    setNumericals((prev) => prev.filter((n) => n.id !== numericalId));
-    toast({
-      title: 'Numerical Deleted',
-      description: 'The numerical problem has been successfully deleted.',
-    });
+
+  const handleDelete = async (numericalId: string) => {
+    const result = await deleteNumerical(numericalId);
+    if (result.success) {
+        setNumericals((prev) => prev.filter((n) => n.id !== numericalId));
+        toast({
+          title: 'Numerical Deleted',
+          description: 'The numerical problem has been successfully deleted.',
+        });
+    } else {
+        toast({
+            variant: 'destructive',
+            title: 'Delete Failed',
+            description: result.error || 'An unknown error occurred.',
+        });
+    }
   };
 
   const handleFilterChange = (filterName: 'unit' | 'content', value: string) => {
@@ -80,7 +105,7 @@ export default function NumericalManagementPage() {
 
   const filteredNumericals = numericals.filter(n => {
     const unitMatch = filters.unit ? n.unit.toLowerCase().includes(filters.unit.toLowerCase()) : true;
-    const contentMatch = filters.content ? n.steps.some(s => s.question.toLowerCase().includes(filters.content.toLowerCase())) : true;
+    const contentMatch = filters.content ? (n.title.toLowerCase().includes(filters.content.toLowerCase()) || n.steps.some(s => s.question.toLowerCase().includes(filters.content.toLowerCase()))) : true;
     return unitMatch && contentMatch;
   });
 
@@ -112,7 +137,7 @@ export default function NumericalManagementPage() {
               <div className="relative w-full md:w-1/3">
                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                  <Input 
-                   placeholder="Filter by content..." 
+                   placeholder="Filter by title or content..." 
                    className="pl-8"
                    value={filters.content}
                    onChange={(e) => handleFilterChange('content', e.target.value)}
@@ -156,14 +181,15 @@ export default function NumericalManagementPage() {
                        <Badge variant={numerical.status === 'Published' ? 'default' : 'secondary'}>
                         {numerical.status}
                       </Badge>
+                       {numerical.protected && <Badge variant="destructive" className="ml-2">Protected</Badge>}
                     </TableCell>
                     <TableCell className="text-right space-x-2">
-                      <Button variant="outline" size="sm" onClick={() => router.push(`/admin/numericals/${numerical.id}`)}>
+                      <Button variant="outline" size="sm" onClick={() => router.push(`/admin/numericals/${numerical.id}`)} disabled={!canModifyProblem(numerical)}>
                         Edit
                       </Button>
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
-                          <Button variant="destructive" size="sm" disabled={numerical.protected && user.role !== 'superadmin'}>
+                           <Button variant="destructive" size="sm" disabled={!canModifyProblem(numerical)}>
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         </AlertDialogTrigger>
@@ -187,6 +213,11 @@ export default function NumericalManagementPage() {
                 ))}
               </TableBody>
             </Table>
+             {filteredNumericals.length === 0 && (
+                <div className="text-center py-10 text-muted-foreground">
+                    No problems found. Try adjusting your filters or adding a new problem.
+                </div>
+            )}
           </CardContent>
         </Card>
       </main>
