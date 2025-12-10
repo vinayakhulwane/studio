@@ -46,15 +46,9 @@ export default function LoginPage() {
   });
 
   const handleLogin = (values: z.infer<typeof formSchema>) => {
-    let user: User | undefined;
-
-    if (values.email === 'admin@gmail.com' && values.password === '123456') {
-      user = availableUsers.find((u) => u.role === 'admin');
-    } else {
-      // For now, allow any other user to sign in with their email and any password
-      // This part can be replaced with a real authentication system
-      user = availableUsers.find((u) => u.email === values.email && u.role !== 'admin');
-    }
+    const user = availableUsers.find(
+      (u) => u.email === values.email && u.password === values.password
+    );
 
     if (user) {
       setUser(user);
@@ -63,7 +57,7 @@ export default function LoginPage() {
       toast({
         variant: 'destructive',
         title: 'Login Failed',
-        description: 'Invalid user ID or password.',
+        description: 'Invalid email or password.',
       });
     }
   };
