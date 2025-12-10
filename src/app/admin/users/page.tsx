@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { PlusCircle } from 'lucide-react';
+import { PlusCircle, Trash2 } from 'lucide-react';
 
 import DashboardLayout from '@/components/dashboard/dashboard-layout';
 import { useUser } from '@/contexts/user-context';
@@ -47,6 +47,17 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -65,11 +76,12 @@ const editUserFormSchema = z.object({
   name: z.string().min(1, { message: 'Name is required.' }),
   email: z.string().email({ message: 'Please enter a valid email.' }),
   role: z.enum(['student', 'instructor', 'admin']),
+  password: z.string().min(6, { message: 'Password must be at least 6 characters.' }).optional().or(z.literal('')),
 });
 
 
 export default function UserManagementPage() {
-  const { user, availableUsers, addUser, updateUser } = useUser();
+  const { user, availableUsers, addUser, updateUser, deleteUser } = useUser();
   const router = useRouter();
   const { toast } = useToast();
   const [isCreateDialogOpen, setCreateDialogOpen] = useState(false);
@@ -113,7 +125,12 @@ export default function UserManagementPage() {
 
   const handleEditUser = (values: z.infer<typeof editUserFormSchema>) => {
     if (!selectedUser) return;
-    updateUser(selectedUser.id, values);
+    const { password, ...rest } = values;
+    const updateData: Partial<User> = rest;
+    if (password) {
+      updateData.password = password;
+    }
+    updateUser(selectedUser.id, updateData);
     toast({
       title: 'User Updated',
       description: `User ${values.name} has been updated successfully.`,
@@ -122,12 +139,21 @@ export default function UserManagementPage() {
     setSelectedUser(null);
   };
   
+  const handleDeleteUser = (userId: string) => {
+    deleteUser(userId);
+    toast({
+      title: 'User Deleted',
+      description: `User has been deleted successfully.`,
+    });
+  };
+  
   const openEditDialog = (userToEdit: User) => {
     setSelectedUser(userToEdit);
     editForm.reset({
       name: userToEdit.name,
       email: userToEdit.email,
       role: userToEdit.role,
+      password: '',
     });
     setEditDialogOpen(true);
   };
@@ -261,8 +287,29 @@ export default function UserManagementPage() {
                     <TableCell>
                       <Badge variant="outline">{u.role}</Badge>
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-right space-x-2">
                        <Button variant="outline" size="sm" onClick={() => openEditDialog(u)}>Edit</Button>
+                       <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button variant="destructive" size="sm">
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              This action cannot be undone. This will permanently delete the user account.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => handleDeleteUser(u.id)}>
+                              Delete
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -276,7 +323,7 @@ export default function UserManagementPage() {
               <DialogHeader>
                 <DialogTitle>Edit User: {selectedUser?.name}</DialogTitle>
                 <DialogDescription>
-                  Update the user's details below.
+                  Update the user's details below. Leave password blank to keep it unchanged.
                 </DialogDescription>
               </DialogHeader>
                <Form {...editForm}>
@@ -305,6 +352,23 @@ export default function UserManagementPage() {
                           <FormLabel>Email</FormLabel>
                           <FormControl>
                             <Input placeholder="user@example.com" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={editForm.control}
+                      name="password"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>New Password</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="password"
+                              placeholder="••••••••"
+                              {...field}
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>

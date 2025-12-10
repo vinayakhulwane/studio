@@ -10,6 +10,7 @@ type UserContextType = {
   availableUsers: User[];
   addUser: (user: Omit<User, 'id' | 'createdAt' | 'active'>) => void;
   updateUser: (userId: string, updatedUser: Partial<Omit<User, 'id'>>) => void;
+  deleteUser: (userId: string) => void;
 };
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
@@ -56,6 +57,10 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
       )
     );
   };
+  
+  const deleteUser = (userId: string) => {
+    setUsers((prevUsers) => prevUsers.filter((user) => user.id !== userId));
+  };
 
   const contextValue = useMemo(() => ({
     user: currentUser,
@@ -63,6 +68,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     availableUsers: users,
     addUser,
     updateUser,
+    deleteUser,
   }), [currentUser, users]);
 
   return (

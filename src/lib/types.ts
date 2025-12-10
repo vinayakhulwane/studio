@@ -5,6 +5,7 @@ export type User = {
   role: 'superadmin' | 'admin' | 'instructor' | 'student';
   active: boolean;
   createdAt: string;
+  password?: string;
 };
 
 export type Step = {
