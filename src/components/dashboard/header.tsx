@@ -78,11 +78,11 @@ export default function Header() {
                   Users Analytics
                 </Link>
                  <Link
-                  href="#"
+                  href="/admin/lessons"
                   className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
                 >
                   <PlusSquare className="h-5 w-5" />
-                  Add Lessons
+                  Lesson Management
                 </Link>
               </>
             ) : (
