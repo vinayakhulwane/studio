@@ -24,7 +24,6 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Progress } from '@/components/ui/progress';
 import { Button } from '@/components/ui/button';
@@ -90,80 +89,76 @@ export default function AnalyticsPage() {
                   const studentInitials = student.name.split(' ').map(n => n[0]).join('');
 
                   return (
-                    <Collapsible asChild key={student.id} open={isOpen} onOpenChange={() => toggleUser(student.id)}>
-                      <>
+                    <React.Fragment key={student.id}>
+                      <TableRow>
+                        <TableCell>
+                           <Button variant="ghost" size="sm" className="w-9 p-0" onClick={() => toggleUser(student.id)}>
+                            {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                            <span className="sr-only">{isOpen ? 'Collapse' : 'Expand'}</span>
+                          </Button>
+                        </TableCell>
+                        <TableCell>
+                           <div className="flex items-center gap-3">
+                             <Avatar className="h-9 w-9">
+                               <AvatarImage src={`https://picsum.photos/seed/${student.id}/40/40`} alt={student.name} />
+                               <AvatarFallback>{studentInitials}</AvatarFallback>
+                             </Avatar>
+                             <span className="font-medium">{student.name}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell>{student.email}</TableCell>
+                        <TableCell>
+                          <Badge variant="outline">{progress.completed} / {progress.total}</Badge>
+                        </TableCell>
+                        <TableCell>
+                           <div className="flex items-center gap-2">
+                             <Progress value={progress.percentage} className="h-2" />
+                             <span className="text-xs text-muted-foreground">{Math.round(progress.percentage)}%</span>
+                           </div>
+                        </TableCell>
+                      </TableRow>
+                      {isOpen && (
                         <TableRow>
-                          <TableCell>
-                            <CollapsibleTrigger asChild>
-                               <Button variant="ghost" size="sm" className="w-9 p-0">
-                                {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-                                <span className="sr-only">{isOpen ? 'Collapse' : 'Expand'}</span>
-                              </Button>
-                            </CollapsibleTrigger>
-                          </TableCell>
-                          <TableCell>
-                             <div className="flex items-center gap-3">
-                               <Avatar className="h-9 w-9">
-                                 <AvatarImage src={`https://picsum.photos/seed/${student.id}/40/40`} alt={student.name} />
-                                 <AvatarFallback>{studentInitials}</AvatarFallback>
-                               </Avatar>
-                               <span className="font-medium">{student.name}</span>
-                            </div>
-                          </TableCell>
-                          <TableCell>{student.email}</TableCell>
-                          <TableCell>
-                            <Badge variant="outline">{progress.completed} / {progress.total}</Badge>
-                          </TableCell>
-                          <TableCell>
-                             <div className="flex items-center gap-2">
-                               <Progress value={progress.percentage} className="h-2" />
-                               <span className="text-xs text-muted-foreground">{Math.round(progress.percentage)}%</span>
+                          <TableCell colSpan={5} className="p-0">
+                             <div className="p-6 bg-muted/50">
+                                <h3 className="font-bold mb-4">Detailed Analytics for {student.name}</h3>
+                                {progress.results.length > 0 ? (
+                                  <div className="grid gap-4 md:grid-cols-2">
+                                    {progress.results.map(result => {
+                                      const lesson = lessons.find(l => l.id === result.lessonId);
+                                      const totalAttempts = result.perStepDetails.reduce((sum, step) => sum + step.attempts, 0);
+
+                                      return (
+                                        <Card key={result.lessonId}>
+                                          <CardHeader>
+                                            <CardTitle className="text-base">{lesson?.title || 'Unknown Lesson'}</CardTitle>
+                                          </CardHeader>
+                                          <CardContent className="grid gap-4 text-sm">
+                                             <div className="flex items-center justify-between">
+                                                <span className="text-muted-foreground flex items-center gap-2"><BookOpen className="h-4 w-4" /> Score</span>
+                                                <span>{result.score * 100}%</span>
+                                             </div>
+                                             <div className="flex items-center justify-between">
+                                                <span className="text-muted-foreground flex items-center gap-2"><Target className="h-4 w-4" /> Correct Steps</span>
+                                                <span>{result.perStepDetails.filter(s => s.correct).length} / {result.perStepDetails.length}</span>
+                                             </div>
+                                              <div className="flex items-center justify-between">
+                                                <span className="text-muted-foreground flex items-center gap-2"><Repeat className="h-4 w-4" /> Total Attempts</span>
+                                                <span>{totalAttempts}</span>
+                                             </div>
+                                          </CardContent>
+                                        </Card>
+                                      )
+                                    })}
+                                  </div>
+                                ) : (
+                                  <p className="text-sm text-muted-foreground text-center py-4">This student has not completed any lessons yet.</p>
+                                )}
                              </div>
                           </TableCell>
                         </TableRow>
-                        <CollapsibleContent asChild>
-                          <TableRow>
-                            <TableCell colSpan={5} className="p-0">
-                               <div className="p-6 bg-muted/50">
-                                  <h3 className="font-bold mb-4">Detailed Analytics for {student.name}</h3>
-                                  {progress.results.length > 0 ? (
-                                    <div className="grid gap-4 md:grid-cols-2">
-                                      {progress.results.map(result => {
-                                        const lesson = lessons.find(l => l.id === result.lessonId);
-                                        const totalAttempts = result.perStepDetails.reduce((sum, step) => sum + step.attempts, 0);
-
-                                        return (
-                                          <Card key={result.lessonId}>
-                                            <CardHeader>
-                                              <CardTitle className="text-base">{lesson?.title || 'Unknown Lesson'}</CardTitle>
-                                            </CardHeader>
-                                            <CardContent className="grid gap-4 text-sm">
-                                               <div className="flex items-center justify-between">
-                                                  <span className="text-muted-foreground flex items-center gap-2"><BookOpen className="h-4 w-4" /> Score</span>
-                                                  <span>{result.score * 100}%</span>
-                                               </div>
-                                               <div className="flex items-center justify-between">
-                                                  <span className="text-muted-foreground flex items-center gap-2"><Target className="h-4 w-4" /> Correct Steps</span>
-                                                  <span>{result.perStepDetails.filter(s => s.correct).length} / {result.perStepDetails.length}</span>
-                                               </div>
-                                                <div className="flex items-center justify-between">
-                                                  <span className="text-muted-foreground flex items-center gap-2"><Repeat className="h-4 w-4" /> Total Attempts</span>
-                                                  <span>{totalAttempts}</span>
-                                               </div>
-                                            </CardContent>
-                                          </Card>
-                                        )
-                                      })}
-                                    </div>
-                                  ) : (
-                                    <p className="text-sm text-muted-foreground text-center py-4">This student has not completed any lessons yet.</p>
-                                  )}
-                               </div>
-                            </TableCell>
-                          </TableRow>
-                        </CollapsibleContent>
-                      </>
-                    </Collapsible>
+                      )}
+                    </React.Fragment>
                   );
                 })}
               </TableBody>
