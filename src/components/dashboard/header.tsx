@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Menu,
   Search,
@@ -23,11 +24,21 @@ import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { IngeniLearnLogo } from '@/components/icons';
 import { useUser } from '@/contexts/user-context';
-import UserSwitcher from '@/components/user-switcher';
 
 export default function Header() {
-  const { user } = useUser();
+  const { user, setUser } = useUser();
+  const router = useRouter();
+
+  if (!user) {
+    return null; // Don't render header if no user is logged in
+  }
+
   const userInitials = user.name.split(' ').map(n => n[0]).join('');
+
+  const handleLogout = () => {
+    setUser(null);
+    router.push('/login');
+  };
 
   return (
     <header className="flex h-14 items-center gap-4 border-b bg-muted/40 px-4 lg:h-[60px] lg:px-6">
@@ -89,12 +100,10 @@ export default function Header() {
         <DropdownMenuContent align="end">
           <DropdownMenuLabel>My Account ({user.role})</DropdownMenuLabel>
           <DropdownMenuSeparator />
-          <UserSwitcher />
-          <DropdownMenuSeparator />
           <DropdownMenuItem>Settings</DropdownMenuItem>
           <DropdownMenuItem>Support</DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem>Logout</DropdownMenuItem>
+          <DropdownMenuItem onClick={handleLogout}>Logout</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </header>

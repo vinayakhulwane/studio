@@ -1,9 +1,27 @@
+'use client';
+
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { lessons } from '@/lib/data';
 import LessonCard from '@/components/dashboard/lesson-card';
 import DashboardLayout from '@/components/dashboard/dashboard-layout';
+import { useUser } from '@/contexts/user-context';
 
 export default function DashboardPage() {
+  const { user } = useUser();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!user) {
+      router.push('/login');
+    }
+  }, [user, router]);
+
+  if (!user) {
+    return null; // Or a loading spinner
+  }
+
   const inProgressLessons = lessons.slice(0, 2);
   const completedLessons = lessons.slice(2, 3);
 
