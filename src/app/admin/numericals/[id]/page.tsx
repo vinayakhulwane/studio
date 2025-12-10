@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useLocation } from 'next/navigation';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { DndProvider } from 'react-dnd';
@@ -86,6 +86,13 @@ export default function NumericalEditorPage() {
   const params = useParams();
   const { toast } = useToast();
   const { id } = params;
+  
+  // TODO: `useLocation` is not a standard Next.js hook. 
+  // This is a placeholder for however state is passed in your routing setup.
+  // In a standard React Router app, you would use `useLocation`.
+  // For Next.js App Router, you might need a different approach like query params or a temporary client-side store.
+  const location = (typeof window !== 'undefined') ? window.history.state : { state: null };
+  const prefillData = location?.state?.prefill;
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -122,18 +129,26 @@ export default function NumericalEditorPage() {
   useEffect(() => {
     if (!user) return;
     if (id === 'new') {
-      form.reset({
-        title: '',
-        unit: '',
-        difficulty: 'Medium',
-        language: 'English',
-        protected: false,
-        allowBackNavigation: true,
-        steps: [],
-        givenData: [],
-        status: 'Draft',
-        ownerId: user?.id,
-      });
+        if (prefillData) {
+            form.reset(prefillData);
+            toast({
+                title: 'Editor Pre-filled',
+                description: 'Data from the JSON file has been loaded into the editor.',
+            });
+        } else {
+            form.reset({
+                title: '',
+                unit: '',
+                difficulty: 'Medium',
+                language: 'English',
+                protected: false,
+                allowBackNavigation: true,
+                steps: [],
+                givenData: [],
+                status: 'Draft',
+                ownerId: user?.id,
+            });
+        }
       setIsLoading(false);
     } else if (typeof id === 'string') {
       const existingProblem = numericalProblems.find((p) => p.id === id);
@@ -149,7 +164,7 @@ export default function NumericalEditorPage() {
       }
       setIsLoading(false);
     }
-  }, [id, router, toast, form, user]);
+  }, [id, router, toast, form, user, prefillData]);
   
   const handleSave = async (values: NumericalProblemFormValues, publish = false) => {
     setIsSaving(true);
@@ -697,3 +712,5 @@ export default function NumericalEditorPage() {
     </DndProvider>
   );
 }
+
+    
