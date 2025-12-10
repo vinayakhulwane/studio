@@ -27,11 +27,12 @@ import { Badge } from '@/components/ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Progress } from '@/components/ui/progress';
+import { Button } from '@/components/ui/button';
 
 export default function AnalyticsPage() {
   const { user, availableUsers } = useUser();
   const router = useRouter();
-  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const [openCollapsibles, setOpenCollapsibles] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (!user || user.role !== 'admin') {
@@ -53,7 +54,7 @@ export default function AnalyticsPage() {
   };
 
   const toggleUser = (userId: string) => {
-    setSelectedUserId(selectedUserId === userId ? null : userId);
+    setOpenCollapsibles(prev => ({ ...prev, [userId]: !prev[userId] }));
   };
 
   return (
@@ -85,19 +86,19 @@ export default function AnalyticsPage() {
               <TableBody>
                 {students.map((student) => {
                   const progress = getStudentProgress(student.id);
-                  const isOpen = selectedUserId === student.id;
+                  const isOpen = openCollapsibles[student.id] || false;
                   const studentInitials = student.name.split(' ').map(n => n[0]).join('');
 
                   return (
                     <Collapsible asChild key={student.id} open={isOpen} onOpenChange={() => toggleUser(student.id)}>
                       <>
-                        <TableRow className="cursor-pointer">
+                        <TableRow>
                           <TableCell>
                             <CollapsibleTrigger asChild>
-                              <span className="flex items-center">
+                               <Button variant="ghost" size="sm" className="w-9 p-0">
                                 {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                                 <span className="sr-only">{isOpen ? 'Collapse' : 'Expand'}</span>
-                              </span>
+                              </Button>
                             </CollapsibleTrigger>
                           </TableCell>
                           <TableCell>
