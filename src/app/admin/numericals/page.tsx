@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { PlusCircle, Trash2, Filter } from 'lucide-react';
+import { PlusCircle, Trash2 } from 'lucide-react';
 
 import DashboardLayout from '@/components/dashboard/dashboard-layout';
 import { useUser } from '@/contexts/user-context';
@@ -158,17 +158,20 @@ export default function NumericalManagementPage() {
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>Create New Numerical Problem</DialogTitle>
+                <DialogDescription>
+                    Fill in the details for the new numerical problem.
+                </DialogDescription>
               </DialogHeader>
               <Form {...form}>
                 <form onSubmit={form.handleSubmit(handleCreateNumerical)} className="space-y-4">
                   <FormField control={form.control} name="title" render={({ field }) => (
-                    <FormItem><FormLabel>Title</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel>Title</FormLabel><FormControl><Input placeholder="e.g., Lever Force Calculation" {...field} /></FormControl><FormMessage /></FormItem>
                   )} />
                   <FormField control={form.control} name="unitName" render={({ field }) => (
-                    <FormItem><FormLabel>Unit Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel>Unit Name</FormLabel><FormControl><Input placeholder="e.g., Simple Machines" {...field} /></FormControl><FormMessage /></FormItem>
                   )} />
                   <FormField control={form.control} name="content" render={({ field }) => (
-                    <FormItem><FormLabel>Content</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel>Content</FormLabel><FormControl><Textarea placeholder="A 5m lever needs to lift 100kg..." {...field} /></FormControl><FormMessage /></FormItem>
                   )} />
                   <DialogFooter>
                     <Button type="submit">Create Problem</Button>
@@ -181,10 +184,11 @@ export default function NumericalManagementPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Filter Problems</CardTitle>
+            <CardTitle>Numerical Problem Bank</CardTitle>
+            <CardDescription>Search and manage all numerical problems.</CardDescription>
             <div className="flex gap-4 pt-4">
-              <Input placeholder="Filter by Unit Name..." value={unitFilter} onChange={e => setUnitFilter(e.target.value)} />
-              <Input placeholder="Filter by Content..." value={contentFilter} onChange={e => setContentFilter(e.target.value)} />
+              <Input placeholder="Filter by Unit Name..." value={unitFilter} onChange={e => setUnitFilter(e.target.value)} className="max-w-xs" />
+              <Input placeholder="Filter by Content..." value={contentFilter} onChange={e => setContentFilter(e.target.value)} className="max-w-xs" />
             </div>
           </CardHeader>
           <CardContent>
@@ -199,32 +203,40 @@ export default function NumericalManagementPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredNumericals.map((numerical, index) => (
-                  <TableRow key={numerical.id}>
-                    <TableCell>{index + 1}</TableCell>
-                    <TableCell className="font-medium">{numerical.title}</TableCell>
-                    <TableCell>{numerical.unitName}</TableCell>
-                    <TableCell><p className="truncate w-64">{numerical.content}</p></TableCell>
-                    <TableCell className="text-right space-x-2">
-                      <Button variant="outline" size="sm" onClick={() => openEditDialog(numerical)}>Edit</Button>
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button variant="destructive" size="sm"><Trash2 className="h-4 w-4" /></Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                            <AlertDialogDescription>This action cannot be undone.</AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => handleDeleteNumerical(numerical.id)}>Delete</AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
-                    </TableCell>
-                  </TableRow>
-                ))}
+                {filteredNumericals.length > 0 ? (
+                    filteredNumericals.map((numerical, index) => (
+                    <TableRow key={numerical.id}>
+                        <TableCell>{index + 1}</TableCell>
+                        <TableCell className="font-medium">{numerical.title}</TableCell>
+                        <TableCell>{numerical.unitName}</TableCell>
+                        <TableCell><p className="truncate w-64">{numerical.content}</p></TableCell>
+                        <TableCell className="text-right space-x-2">
+                        <Button variant="outline" size="sm" onClick={() => openEditDialog(numerical)}>Edit</Button>
+                        <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                            <Button variant="destructive" size="sm"><Trash2 className="h-4 w-4" /></Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                            <AlertDialogHeader>
+                                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                <AlertDialogDescription>This action cannot be undone. This will permanently delete the numerical problem.</AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => handleDeleteNumerical(numerical.id)}>Delete</AlertDialogAction>
+                            </AlertDialogFooter>
+                            </AlertDialogContent>
+                        </AlertDialog>
+                        </TableCell>
+                    </TableRow>
+                    ))
+                ) : (
+                    <TableRow>
+                        <TableCell colSpan={5} className="h-24 text-center">
+                            No results found.
+                        </TableCell>
+                    </TableRow>
+                )}
               </TableBody>
             </Table>
           </CardContent>
@@ -235,6 +247,9 @@ export default function NumericalManagementPage() {
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>Edit Numerical: {selectedNumerical.title}</DialogTitle>
+                 <DialogDescription>
+                    Update the details for this numerical problem.
+                </DialogDescription>
               </DialogHeader>
               <Form {...form}>
                 <form onSubmit={form.handleSubmit(handleEditNumerical)} className="space-y-4">
@@ -257,5 +272,5 @@ export default function NumericalManagementPage() {
         )}
       </main>
     </DashboardLayout>
-  );
-}
+
+    
