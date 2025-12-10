@@ -9,6 +9,8 @@ import {
   BarChart3,
   Users,
   Settings,
+  LineChart,
+  PlusSquare,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -59,28 +61,47 @@ export default function Header() {
               <IngeniLearnLogo className="h-6 w-6 text-primary" />
               <span className="font-headline text-xl">IngeniLearn</span>
             </Link>
-            <Link
-              href="/"
-              className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
-            >
-              <BookOpen className="h-5 w-5" />
-              My Lessons
-            </Link>
-            <Link
-              href="#"
-              className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
-            >
-              <BarChart3 className="h-5 w-5" />
-              My Progress
-            </Link>
-            {user?.role === 'admin' && (
-              <Link
-                href="/admin/users"
-                className="mx-[-0.65rem] flex items-center gap-4 rounded-xl bg-muted px-3 py-2 text-foreground hover:text-foreground"
-              >
-                <Users className="h-5 w-5" />
-                User Management
-              </Link>
+            {user?.role === 'admin' ? (
+              <>
+                <Link
+                  href="/admin/users"
+                  className="mx-[-0.65rem] flex items-center gap-4 rounded-xl bg-muted px-3 py-2 text-foreground hover:text-foreground"
+                >
+                  <Users className="h-5 w-5" />
+                  User Management
+                </Link>
+                 <Link
+                  href="#"
+                  className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
+                >
+                  <LineChart className="h-5 w-5" />
+                  Users Analytics
+                </Link>
+                 <Link
+                  href="#"
+                  className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
+                >
+                  <PlusSquare className="h-5 w-5" />
+                  Add Lessons
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link
+                  href="/"
+                  className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
+                >
+                  <BookOpen className="h-5 w-5" />
+                  My Lessons
+                </Link>
+                <Link
+                  href="#"
+                  className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
+                >
+                  <BarChart3 className="h-5 w-5" />
+                  My Progress
+                </Link>
+              </>
             )}
           </nav>
         </SheetContent>
@@ -91,7 +112,7 @@ export default function Header() {
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               type="search"
-              placeholder="Search lessons..."
+              placeholder="Search..."
               className="w-full appearance-none bg-background pl-8 md:w-2/3 lg:w-1/3"
             />
           </div>
