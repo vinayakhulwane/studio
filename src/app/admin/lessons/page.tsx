@@ -78,6 +78,10 @@ export default function LessonManagementPage() {
 
   const form = useForm<z.infer<typeof lessonFormSchema>>({
     resolver: zodResolver(lessonFormSchema),
+    defaultValues: {
+      title: '',
+      topic: '',
+    }
   });
 
   useEffect(() => {
@@ -91,6 +95,7 @@ export default function LessonManagementPage() {
   }
 
   const handleCreateLesson = (values: z.infer<typeof lessonFormSchema>) => {
+    if (!user) return;
     const newLesson: Lesson = {
       id: `lesson-${Date.now()}`,
       title: values.title,

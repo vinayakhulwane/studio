@@ -54,7 +54,7 @@ export default function NumericalManagementPage() {
   const { user } = useUser();
   const router = useRouter();
   const { toast } = useToast();
-  const [numericals, setNumericals] = useState<NumericalProblem[]>(initialNumericals);
+  const [numericals, setNumericals] = useState<NumericalProblem[]>([]);
   const [filters, setFilters] = useState({ unit: '', content: '' });
 
   useEffect(() => {
@@ -83,6 +83,18 @@ export default function NumericalManagementPage() {
 
 
   const handleDelete = async (numericalId: string) => {
+    const problemToDelete = numericals.find(n => n.id === numericalId);
+    if (!problemToDelete) return;
+    
+    if (!canModifyProblem(problemToDelete)) {
+        toast({
+            variant: 'destructive',
+            title: 'Permission Denied',
+            description: 'You do not have permission to delete this problem.',
+        });
+        return;
+    }
+
     const result = await deleteNumerical(numericalId);
     if (result.success) {
         setNumericals((prev) => prev.filter((n) => n.id !== numericalId));
