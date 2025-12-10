@@ -45,6 +45,7 @@ export const NumericalProblemStepSchema = z.object({
         // For info steps, question might be the main content block
         return data.question !== undefined && data.question.length > 0;
     }
+    // For other types like numeric_input, question is not strictly required if title is descriptive
     return true;
 }, {
     message: 'A step is missing required fields for its type.',
