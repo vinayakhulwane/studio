@@ -1,3 +1,5 @@
+'use client';
+
 import Link from 'next/link';
 import {
   Menu,
@@ -20,8 +22,13 @@ import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { IngeniLearnLogo } from '@/components/icons';
+import { useUser } from '@/contexts/user-context';
+import UserSwitcher from '@/components/user-switcher';
 
 export default function Header() {
+  const { user } = useUser();
+  const userInitials = user.name.split(' ').map(n => n[0]).join('');
+
   return (
     <header className="flex h-14 items-center gap-4 border-b bg-muted/40 px-4 lg:h-[60px] lg:px-6">
       <Sheet>
@@ -73,14 +80,16 @@ export default function Header() {
         <DropdownMenuTrigger asChild>
           <Button variant="secondary" size="icon" className="rounded-full">
             <Avatar>
-              <AvatarImage src="https://picsum.photos/seed/avatar/40/40" />
-              <AvatarFallback>AD</AvatarFallback>
+              <AvatarImage src={`https://picsum.photos/seed/${user.id}/40/40`} />
+              <AvatarFallback>{userInitials}</AvatarFallback>
             </Avatar>
             <span className="sr-only">Toggle user menu</span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuLabel>My Account</DropdownMenuLabel>
+          <DropdownMenuLabel>My Account ({user.role})</DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <UserSwitcher />
           <DropdownMenuSeparator />
           <DropdownMenuItem>Settings</DropdownMenuItem>
           <DropdownMenuItem>Support</DropdownMenuItem>
