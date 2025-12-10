@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -91,10 +91,13 @@ export default function UserManagementPage() {
     resolver: zodResolver(editUserFormSchema),
   });
 
-  if (!user || user.role !== 'admin') {
-    if (typeof window !== 'undefined') {
+  useEffect(() => {
+    if (!user || user.role !== 'admin') {
       router.push('/');
     }
+  }, [user, router]);
+
+  if (!user || user.role !== 'admin') {
     return null;
   }
 
