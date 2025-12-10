@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -60,12 +61,23 @@ const userFormSchema = z.object({
   role: z.enum(['student', 'instructor', 'admin']),
 });
 
+const editUserFormSchema = z.object({
+  name: z.string().min(1, { message: 'Name is required.' }),
+  email: z.string().email({ message: 'Please enter a valid email.' }),
+  role: z.enum(['student', 'instructor', 'admin']),
+});
+
+
 export default function UserManagementPage() {
-  const { user, availableUsers, setUser, addUser } = useUser();
+  const { user, availableUsers, addUser, updateUser } = useUser();
   const router = useRouter();
   const { toast } = useToast();
+  const [isCreateDialogOpen, setCreateDialogOpen] = useState(false);
+  const [isEditDialogOpen, setEditDialogOpen] = useState(false);
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
 
-  const form = useForm<z.infer<typeof userFormSchema>>({
+
+  const createForm = useForm<z.infer<typeof userFormSchema>>({
     resolver: zodResolver(userFormSchema),
     defaultValues: {
       name: '',
@@ -73,6 +85,10 @@ export default function UserManagementPage() {
       password: '',
       role: 'student',
     },
+  });
+
+  const editForm = useForm<z.infer<typeof editUserFormSchema>>({
+    resolver: zodResolver(editUserFormSchema),
   });
 
   if (!user || user.role !== 'admin') {
@@ -83,46 +99,65 @@ export default function UserManagementPage() {
   }
 
   const handleCreateUser = (values: z.infer<typeof userFormSchema>) => {
-    // In a real app, you'd call an API to create the user.
-    // Here we're simulating it by adding to the context.
-    const newUser: User = {
-      id: `user-${Date.now()}`,
-      createdAt: new Date().toISOString(),
-      active: true,
-      ...values,
-    };
-    
-    // This is a placeholder for a real API call.
-    // The user context doesn't have an `addUser` function yet.
-    console.log('Creating user:', newUser);
-
+    addUser(values);
     toast({
       title: 'User Created',
-      description: `User ${newUser.name} has been created successfully.`,
+      description: `User ${values.name} has been created successfully.`,
     });
-    form.reset();
+    createForm.reset();
+    setCreateDialogOpen(false);
+  };
+
+  const handleEditUser = (values: z.infer<typeof editUserFormSchema>) => {
+    if (!selectedUser) return;
+    updateUser(selectedUser.id, values);
+    toast({
+      title: 'User Updated',
+      description: `User ${values.name} has been updated successfully.`,
+    });
+    setEditDialogOpen(false);
+    setSelectedUser(null);
+  };
+  
+  const openEditDialog = (userToEdit: User) => {
+    setSelectedUser(userToEdit);
+    editForm.reset({
+      name: userToEdit.name,
+      email: userToEdit.email,
+      role: userToEdit.role,
+    });
+    setEditDialogOpen(true);
   };
 
   return (
     <DashboardLayout>
       <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div className="flex items-center justify-between">
           <div>
-            <Card>
-              <CardHeader>
-                <CardTitle>Create New User</CardTitle>
-                <CardDescription>
-                  Add a new user to the platform.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Form {...form}>
+            <h1 className="font-headline text-3xl font-bold tracking-tighter">User Management</h1>
+            <p className="text-muted-foreground">Create and manage users on the platform.</p>
+          </div>
+          <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
+            <DialogTrigger asChild>
+               <Button>
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Add User
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Create New User</DialogTitle>
+                <DialogDescription>
+                  Add a new user to the platform by filling out the form below.
+                </DialogDescription>
+              </DialogHeader>
+               <Form {...createForm}>
                   <form
-                    onSubmit={form.handleSubmit(handleCreateUser)}
+                    onSubmit={createForm.handleSubmit(handleCreateUser)}
                     className="space-y-4"
                   >
                     <FormField
-                      control={form.control}
+                      control={createForm.control}
                       name="name"
                       render={({ field }) => (
                         <FormItem>
@@ -135,7 +170,7 @@ export default function UserManagementPage() {
                       )}
                     />
                     <FormField
-                      control={form.control}
+                      control={createForm.control}
                       name="email"
                       render={({ field }) => (
                         <FormItem>
@@ -148,7 +183,7 @@ export default function UserManagementPage() {
                       )}
                     />
                     <FormField
-                      control={form.control}
+                      control={createForm.control}
                       name="password"
                       render={({ field }) => (
                         <FormItem>
@@ -165,7 +200,7 @@ export default function UserManagementPage() {
                       )}
                     />
                      <FormField
-                      control={form.control}
+                      control={createForm.control}
                       name="role"
                       render={({ field }) => (
                         <FormItem>
@@ -186,53 +221,124 @@ export default function UserManagementPage() {
                         </FormItem>
                       )}
                     />
-                    <Button type="submit" className="w-full">
-                      <PlusCircle className="mr-2 h-4 w-4" />
-                      Create User
-                    </Button>
+                    <DialogFooter>
+                      <Button type="submit">
+                        <PlusCircle className="mr-2 h-4 w-4" />
+                        Create User
+                      </Button>
+                    </DialogFooter>
                   </form>
                 </Form>
-              </CardContent>
-            </Card>
-          </div>
-
-          <div>
-            <Card>
-              <CardHeader>
-                <CardTitle>Existing Users</CardTitle>
-                <CardDescription>
-                  Manage existing users on the platform.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Name</TableHead>
-                      <TableHead>Email</TableHead>
-                      <TableHead>Role</TableHead>
-                      <TableHead>Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {availableUsers.map((u) => (
-                      <TableRow key={u.id}>
-                        <TableCell className="font-medium">{u.name}</TableCell>
-                        <TableCell>{u.email}</TableCell>
-                        <TableCell>
-                          <Badge variant="outline">{u.role}</Badge>
-                        </TableCell>
-                        <TableCell>
-                           <Button variant="outline" size="sm">Edit</Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
-          </div>
+            </DialogContent>
+          </Dialog>
         </div>
+          
+        <Card>
+          <CardHeader>
+            <CardTitle>Existing Users</CardTitle>
+            <CardDescription>
+              A list of all users on the platform.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Email</TableHead>
+                  <TableHead>Role</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {availableUsers.map((u) => (
+                  <TableRow key={u.id}>
+                    <TableCell className="font-medium">{u.name}</TableCell>
+                    <TableCell>{u.email}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline">{u.role}</Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                       <Button variant="outline" size="sm" onClick={() => openEditDialog(u)}>Edit</Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+
+        <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Edit User: {selectedUser?.name}</DialogTitle>
+                <DialogDescription>
+                  Update the user's details below.
+                </DialogDescription>
+              </DialogHeader>
+               <Form {...editForm}>
+                  <form
+                    onSubmit={editForm.handleSubmit(handleEditUser)}
+                    className="space-y-4"
+                  >
+                    <FormField
+                      control={editForm.control}
+                      name="name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Full Name</FormLabel>
+                          <FormControl>
+                            <Input placeholder="John Doe" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={editForm.control}
+                      name="email"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Email</FormLabel>
+                          <FormControl>
+                            <Input placeholder="user@example.com" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                     <FormField
+                      control={editForm.control}
+                      name="role"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Role</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select a role" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="student">Student</SelectItem>
+                              <SelectItem value="instructor">Instructor</SelectItem>
+                              <SelectItem value="admin">Admin</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <DialogFooter>
+                      <Button type="submit">
+                        Save Changes
+                      </Button>
+                    </DialogFooter>
+                  </form>
+                </Form>
+            </DialogContent>
+          </Dialog>
+
       </main>
     </DashboardLayout>
   );
