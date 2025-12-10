@@ -63,6 +63,8 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateUser = (userId: string, updatedUserData: Partial<Omit<User, 'id'>>) => {
+    let updatedUserForCurrentUser: User | null = null;
+    
     setUsers((prevUsers) =>
       prevUsers.map((user) => {
         if (user.id === userId) {
@@ -70,15 +72,25 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
           if ((updatedUser.role === 'admin' || updatedUser.role === 'superadmin') && !updatedUser.permissions) {
             updatedUser.permissions = ['lesson_editor'];
           }
+          if (currentUser?.id === userId) {
+            updatedUserForCurrentUser = updatedUser;
+          }
           return updatedUser;
         }
         return user;
       })
     );
+    
+    if (updatedUserForCurrentUser) {
+        setUserAndPersist(updatedUserForCurrentUser);
+    }
   };
   
   const deleteUser = (userId: string) => {
     setUsers((prevUsers) => prevUsers.filter((user) => user.id !== userId));
+     if (currentUser?.id === userId) {
+      setUserAndPersist(null);
+    }
   };
 
   const contextValue = useMemo(() => ({

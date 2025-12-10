@@ -54,7 +54,7 @@ export default function NumericalManagementPage() {
   const { user } = useUser();
   const router = useRouter();
   const { toast } = useToast();
-  const [numericals, setNumericals] = useState<NumericalProblem[]>([]);
+  const [numericals, setNumericals] = useState<NumericalProblem[]>(initialNumericals);
   const [filters, setFilters] = useState({ unit: '', content: '' });
 
   useEffect(() => {
@@ -66,7 +66,7 @@ export default function NumericalManagementPage() {
   // Re-sync with mock data in case of updates from editor
   useEffect(() => {
     setNumericals(initialNumericals);
-  }, []);
+  }, [initialNumericals]);
 
   if (!user || !user.permissions?.includes('lesson_editor')) {
     return null;

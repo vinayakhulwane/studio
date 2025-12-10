@@ -41,7 +41,7 @@ export const numericalProblems: NumericalProblem[] = [
     ownerId: 'user-2',
     createdAt: '2023-08-05T11:00:00Z',
     updatedAt: '2023-08-05T11:00:00Z',
-    status: 'Protected',
+    status: 'Published',
     givenData: [
       { id: 'gd-1', symbol: 'V', meaning: 'Voltage', value: '12', unit: 'V' },
       { id: 'gd-2', symbol: 'R', meaning: 'Resistance', value: '4', unit: 'Ω' },
