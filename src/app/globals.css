@@ -67,3 +67,46 @@
     @apply bg-background text-foreground;
   }
 }
+
+@layer components {
+    .a4-preview-container {
+        width: 21cm;
+        height: 29.7cm;
+        margin: 0 auto;
+        transform-origin: top left;
+        transform: scale(0.3); /* Adjust scale for preview */
+        @media (min-width: 768px) {
+            transform: scale(0.5);
+        }
+        @media (min-width: 1024px) {
+            transform: scale(1);
+        }
+    }
+}
+
+
+@layer utilities {
+  .page-break-before {
+    page-break-before: always;
+  }
+  .page-break-after {
+    page-break-after: always;
+  }
+  .page-break-inside-avoid {
+    page-break-inside: avoid;
+  }
+}
+
+@media print {
+  body {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .print-container {
+    width: 100%;
+    margin: 0;
+    padding: 1cm;
+    box-shadow: none;
+    border: none;
+  }
+}

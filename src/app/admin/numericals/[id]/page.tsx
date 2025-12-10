@@ -21,7 +21,8 @@ import {
   CheckCircle,
   Copy,
   History,
-  RotateCcw
+  RotateCcw,
+  FileDown,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/contexts/user-context';
@@ -242,6 +243,10 @@ export default function NumericalEditorPage() {
     link.click();
   };
 
+  const handleExportPdf = () => {
+    window.print();
+  }
+
   const handleOpenVersionHistory = async () => {
     if (typeof id !== 'string' || id === 'new') {
         toast({ title: "Cannot view history for an unsaved problem."});
@@ -274,8 +279,8 @@ export default function NumericalEditorPage() {
       <DashboardLayout>
         <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>
-          <main className="flex-1 p-4 md:p-6">
-            <div className="flex items-center justify-between mb-6">
+          <main className="flex-1 p-4 md:p-6 print:p-0">
+            <div className="flex items-center justify-between mb-6 print:hidden">
               <h1 className="font-headline text-3xl font-bold tracking-tighter">
                 {id === 'new'
                   ? 'Create Numerical Problem'
@@ -300,7 +305,7 @@ export default function NumericalEditorPage() {
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
               {/* Left Column - Editor */}
-              <div className="col-span-1 lg:col-span-2 flex flex-col gap-6">
+              <div className="col-span-1 lg:col-span-2 flex flex-col gap-6 print:hidden">
                 {/* A. Metadata Card */}
                 <Card>
                   <CardHeader>
@@ -585,10 +590,10 @@ export default function NumericalEditorPage() {
               </div>
 
               {/* Right Column - Preview & Utilities */}
-              <div className="col-span-1 flex flex-col gap-6 sticky top-6">
+              <div className="col-span-1 lg:col-span-2 lg:col-start-2 xl:col-span-1 xl:col-start-3 flex flex-col gap-6 sticky top-6">
                 <LivePreviewPanel editorState={watchedEditorState} />
 
-                <Card>
+                <Card className="print:hidden">
                   <CardHeader>
                     <CardTitle>F. Utilities</CardTitle>
                   </CardHeader>
@@ -608,6 +613,7 @@ export default function NumericalEditorPage() {
                           toast({ title: 'Not implemented in this step' })
                         }
                       >
+                        <FileDown className="mr-2 h-4 w-4" />
                         Import JSON
                       </Button>
                       <Button
@@ -615,7 +621,16 @@ export default function NumericalEditorPage() {
                         variant="outline"
                         onClick={handleExportJson}
                       >
+                        <FileDown className="mr-2 h-4 w-4" />
                         Export JSON
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={handleExportPdf}
+                      >
+                        <FileDown className="mr-2 h-4 w-4" />
+                        Export PDF
                       </Button>
                       <Button
                         type="button"
