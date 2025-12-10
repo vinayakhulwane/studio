@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { BarChart3, BookOpen, Settings } from 'lucide-react';
+import { BarChart3, BookOpen, Settings, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -9,8 +9,10 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { IngeniLearnLogo } from '@/components/icons';
+import { useUser } from '@/contexts/user-context';
 
 export default function Sidebar() {
+  const { user } = useUser();
   return (
     <div className="hidden border-r bg-muted/40 md:block">
       <div className="flex h-full max-h-screen flex-col gap-2">
@@ -24,7 +26,7 @@ export default function Sidebar() {
           <nav className="grid items-start px-2 text-sm font-medium lg:px-4">
             <Link
               href="/"
-              className="flex items-center gap-3 rounded-lg bg-muted px-3 py-2 text-primary transition-all hover:text-primary"
+              className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary"
             >
               <BookOpen className="h-4 w-4" />
               My Lessons
@@ -36,6 +38,15 @@ export default function Sidebar() {
               <BarChart3 className="h-4 w-4" />
               My Progress
             </Link>
+            {user?.role === 'admin' && (
+               <Link
+                href="/admin/users"
+                className="flex items-center gap-3 rounded-lg bg-muted px-3 py-2 text-primary transition-all hover:text-primary"
+              >
+                <Users className="h-4 w-4" />
+                User Management
+              </Link>
+            )}
           </nav>
         </div>
         <div className="mt-auto p-4">

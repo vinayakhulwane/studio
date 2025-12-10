@@ -7,6 +7,7 @@ import {
   Search,
   BookOpen,
   BarChart3,
+  Users,
   Settings,
 } from 'lucide-react';
 
@@ -60,7 +61,7 @@ export default function Header() {
             </Link>
             <Link
               href="/"
-              className="mx-[-0.65rem] flex items-center gap-4 rounded-xl bg-muted px-3 py-2 text-foreground hover:text-foreground"
+              className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
             >
               <BookOpen className="h-5 w-5" />
               My Lessons
@@ -72,6 +73,15 @@ export default function Header() {
               <BarChart3 className="h-5 w-5" />
               My Progress
             </Link>
+            {user?.role === 'admin' && (
+              <Link
+                href="/admin/users"
+                className="mx-[-0.65rem] flex items-center gap-4 rounded-xl bg-muted px-3 py-2 text-foreground hover:text-foreground"
+              >
+                <Users className="h-5 w-5" />
+                User Management
+              </Link>
+            )}
           </nav>
         </SheetContent>
       </Sheet>
