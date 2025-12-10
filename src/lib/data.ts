@@ -1,0 +1,104 @@
+import type { User, Lesson, LessonResult } from './types';
+
+export const users: User[] = [
+  {
+    id: 'user-1',
+    email: 'student@ingenilearn.com',
+    name: 'Alex Doe',
+    role: 'student',
+    active: true,
+    createdAt: '2023-01-15T09:30:00Z',
+  },
+  {
+    id: 'user-2',
+    email: 'admin@gmail.com',
+    name: 'Admin User',
+    role: 'admin',
+    active: true,
+    createdAt: '2023-01-10T08:00:00Z',
+  },
+];
+
+export const lessons: Lesson[] = [
+  {
+    id: 'lesson-1',
+    title: 'Introduction to Simple Machines',
+    topic: 'Mechanical Engineering',
+    ownerId: 'user-2',
+    protected: true,
+    allowBackNavigation: true,
+    published: true,
+    createdAt: '2023-02-01T10:00:00Z',
+    updatedAt: '2023-02-05T14:20:00Z',
+    imageId: 'lesson-img-1',
+    steps: [
+      { stepId: 'step-1', type: 'info', title: 'What is a Lever?', content: 'A lever is a simple machine...' },
+      { stepId: 'step-2', type: 'numeric_input', title: 'Calculate Mechanical Advantage', content: '...' },
+      { stepId: 'step-3', type: 'numeric_input', title: 'Problem 1', content: '...' },
+      { stepId: 'step-4', type: 'info', title: 'Summary', content: '...' },
+    ],
+  },
+  {
+    id: 'lesson-2',
+    title: "Ohm's Law and Basic Circuits",
+    topic: 'Electrical Engineering',
+    ownerId: 'user-2',
+    protected: false,
+    allowBackNavigation: true,
+    published: true,
+    createdAt: '2023-03-10T11:00:00Z',
+    updatedAt: '2023-03-12T16:30:00Z',
+    imageId: 'lesson-img-2',
+    steps: [
+       { stepId: 'step-1', type: 'info', title: 'Introduction', content: '...' },
+    ],
+  },
+  {
+    id: 'lesson-3',
+    title: 'First Law of Thermodynamics',
+    topic: 'Thermodynamics',
+    ownerId: 'user-2',
+    protected: false,
+    allowBackNavigation: false,
+    published: true,
+    createdAt: '2023-04-15T09:00:00Z',
+    updatedAt: '2023-04-16T18:00:00Z',
+    imageId: 'lesson-img-3',
+    steps: [
+      { stepId: 'step-1', type: 'info', title: 'Intro', content: '...' },
+      { stepId: 'step-2', type: 'numeric_input', title: 'Heat and Work', content: '...' },
+    ],
+  },
+  {
+    id: 'lesson-4',
+    title: 'Introduction to Structural Analysis',
+    topic: 'Civil Engineering',
+    ownerId: 'user-2',
+    protected: false,
+    allowBackNavigation: true,
+    published: false,
+    createdAt: '2023-05-20T14:00:00Z',
+    updatedAt: '2023-05-20T14:00:00Z',
+    imageId: 'lesson-img-4',
+    steps: [],
+  },
+];
+
+export const lessonResults: LessonResult[] = [
+  {
+    userId: 'user-1',
+    lessonId: 'lesson-3',
+    score: 0.5,
+    totalTime: 950,
+    perStepDetails: [
+      { stepId: 'step-1', attempts: 1, time: 120, correct: true },
+      { stepId: 'step-2', attempts: 3, time: 450, correct: false },
+      { stepId: 'step-3', attempts: 1, time: 200, correct: true },
+      { stepId: 'step-4', attempts: 2, time: 180, correct: false },
+    ],
+    finalAnswers: {
+      'step-2': 1300,
+      'step-4': 95,
+    },
+  },
+];

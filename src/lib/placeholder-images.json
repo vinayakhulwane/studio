@@ -1,3 +1,28 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "lesson-img-1",
+      "description": "An abstract representation of mechanical forces and levers.",
+      "imageUrl": "https://images.unsplash.com/photo-1548683726-203119be6a39?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxtZWNoYW5pY3MlMjBlbmdpbmVlcmluZ3xlbnwwfHx8fDE3NjUzNTYyNDN8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "mechanics engineering"
+    },
+    {
+      "id": "lesson-img-2",
+      "description": "A circuit board with glowing paths representing electrical engineering principles.",
+      "imageUrl": "https://images.unsplash.com/photo-1562976540-1502c2145186?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxjaXJjdWl0JTIwZWxlY3Ryb25pY3N8ZW58MHx8fHwxNzY1MzU2MjQzfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "circuit electronics"
+    },
+    {
+      "id": "lesson-img-3",
+      "description": "A diagram of thermodynamic cycles and heat transfer.",
+      "imageUrl": "https://images.unsplash.com/photo-1754921846558-838d8b16c639?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHx0aGVybW9keW5hbWljcyUyMHBoeXNpY3N8ZW58MHx8fHwxNzY1MzU2MjQzfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "thermodynamics physics"
+    },
+    {
+      "id": "lesson-img-4",
+      "description": "Structural analysis of a bridge, showing stress points.",
+      "imageUrl": "https://images.unsplash.com/photo-1543958892-44b098374a87?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxzdHJ1Y3R1cmFsJTIwYW5hbHlzaXN8ZW58MHx8fHwxNzY1MzU2MjQzfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "structural analysis"
+    }
+  ]
 }
