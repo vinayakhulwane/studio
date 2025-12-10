@@ -19,7 +19,9 @@ import {
   AlertTriangle,
   BrainCircuit,
   CheckCircle,
-  Copy
+  Copy,
+  History,
+  RotateCcw
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/contexts/user-context';
@@ -28,9 +30,10 @@ import type {
   NumericalProblem,
   NumericalProblemStep,
   GivenData,
+  NumericalProblemVersion,
 } from '@/lib/types';
 import { NumericalProblemSchema, type NumericalProblemFormValues } from '@/lib/validators';
-import { createNumerical, updateNumerical } from '../actions';
+import { createNumerical, updateNumerical, getProblemVersions } from '../actions';
 
 import DashboardLayout from '@/components/dashboard/dashboard-layout';
 import { Button } from '@/components/ui/button';
@@ -38,6 +41,15 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
 import {
   Select,
   SelectContent,
@@ -61,6 +73,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import LivePreviewPanel from '@/components/numericals/live-preview-panel';
 
 const StepCard = dynamic(() => import('@/components/numericals/step-card'), { ssr: false });
@@ -75,6 +88,9 @@ export default function NumericalEditorPage() {
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isVersionHistoryOpen, setVersionHistoryOpen] = useState(false);
+  const [versions, setVersions] = useState<NumericalProblemVersion[]>([]);
+  const [isLoadingVersions, setIsLoadingVersions] = useState(false);
 
   const form = useForm<NumericalProblemFormValues>({
     resolver: zodResolver(NumericalProblemSchema),
@@ -225,6 +241,23 @@ export default function NumericalEditorPage() {
     link.download = `${data.title.replace(/\s+/g, '_').toLowerCase() || 'numerical-problem'}.json`;
     link.click();
   };
+
+  const handleOpenVersionHistory = async () => {
+    if (typeof id !== 'string' || id === 'new') {
+        toast({ title: "Cannot view history for an unsaved problem."});
+        return;
+    }
+    setIsVersionHistoryOpen(true);
+    setIsLoadingVersions(true);
+    try {
+        const fetchedVersions = await getProblemVersions(id);
+        setVersions(fetchedVersions);
+    } catch(error) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Could not fetch version history.' });
+    } finally {
+        setIsLoadingVersions(false);
+    }
+  }
   
   const watchedEditorState = form.watch();
 
@@ -256,7 +289,7 @@ export default function NumericalEditorPage() {
                 >
                   Cancel
                 </Button>
-                <Button type="submit" disabled={isSaving || !form.formState.isValid}>
+                <Button type="submit" disabled={isSaving || !form.formState.isDirty}>
                   {isSaving ? 'Saving...' : 'Save Draft'}
                 </Button>
                 <Button onClick={onPublish} type="button" disabled={isSaving || !form.formState.isValid || (form.watch('steps')?.length || 0) === 0}>
@@ -587,10 +620,9 @@ export default function NumericalEditorPage() {
                       <Button
                         type="button"
                         variant="outline"
-                        onClick={() =>
-                          toast({ title: 'Not implemented in this step' })
-                        }
+                        onClick={handleOpenVersionHistory}
                       >
+                        <History className="mr-2 h-4 w-4" />
                         View Version History
                       </Button>
                     </div>
@@ -601,6 +633,51 @@ export default function NumericalEditorPage() {
           </main>
         </form>
         </Form>
+        <Dialog open={isVersionHistoryOpen} onOpenChange={setVersionHistoryOpen}>
+            <DialogContent className="max-w-4xl">
+                <DialogHeader>
+                    <DialogTitle>Version History</DialogTitle>
+                    <DialogDescription>
+                        Review and restore previous versions of this problem.
+                    </DialogDescription>
+                </DialogHeader>
+                {isLoadingVersions ? (
+                    <p>Loading versions...</p>
+                ) : versions.length > 0 ? (
+                    <div className="max-h-[60vh] overflow-y-auto">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Version</TableHead>
+                                    <TableHead>Date</TableHead>
+                                    <TableHead>Editor</TableHead>
+                                    <TableHead>Summary</TableHead>
+                                    <TableHead className="text-right">Actions</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {versions.map(version => (
+                                    <TableRow key={version.id}>
+                                        <TableCell><Badge>v{version.versionNumber}</Badge></TableCell>
+                                        <TableCell>{new Date(version.createdAt).toLocaleString()}</TableCell>
+                                        <TableCell>{version.editorId}</TableCell>
+                                        <TableCell>{version.changeSummary}</TableCell>
+                                        <TableCell className="text-right">
+                                            <Button variant="outline" size="sm" onClick={() => toast({ title: 'Not implemented' })}>
+                                                <RotateCcw className="mr-2 h-4 w-4" />
+                                                Restore
+                                            </Button>
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </div>
+                ) : (
+                    <p>No version history found for this problem.</p>
+                )}
+            </DialogContent>
+        </Dialog>
       </DashboardLayout>
     </DndProvider>
   );

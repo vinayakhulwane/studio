@@ -1,10 +1,11 @@
+
 'use server';
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { NumericalProblemSchema } from '@/lib/validators';
 import { numericalProblems, numericalProblemVersions } from '@/lib/numericals-data';
-import type { NumericalProblem } from '@/lib/types';
+import type { NumericalProblem, NumericalProblemVersion } from '@/lib/types';
 import { users } from '@/lib/data'; // Assuming users are here to check roles
 
 // This is a simplified permission check. A real app would use a more robust system.
@@ -162,4 +163,12 @@ export async function deleteNumerical(problemId: string) {
     } catch (error: any) {
         return { success: false, error: error.message };
     }
+}
+
+export async function getProblemVersions(problemId: string): Promise<NumericalProblemVersion[]> {
+    // In a real app, you'd add permission checks here
+    const versions = numericalProblemVersions
+        .filter(v => v.numericalId === problemId)
+        .sort((a, b) => b.versionNumber - a.versionNumber); // Sort descending
+    return JSON.parse(JSON.stringify(versions)); // Return a deep copy
 }
