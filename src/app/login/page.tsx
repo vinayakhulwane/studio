@@ -1,6 +1,10 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
+
 import {
   Card,
   CardContent,
@@ -11,16 +15,57 @@ import {
 import { Button } from '@/components/ui/button';
 import { useUser } from '@/contexts/user-context';
 import { IngeniLearnLogo } from '@/components/icons';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { useToast } from '@/hooks/use-toast';
 import type { User } from '@/lib/types';
+
+const formSchema = z.object({
+  email: z.string().email({ message: 'Please enter a valid email.' }),
+  password: z.string().min(1, { message: 'Password is required.' }),
+});
 
 export default function LoginPage() {
   const { setUser, availableUsers } = useUser();
   const router = useRouter();
+  const { toast } = useToast();
 
-  const handleLogin = (user: User) => {
-    setUser(user);
-    router.push('/');
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      email: '',
+      password: '',
+    },
+  });
+
+  const handleLogin = (values: z.infer<typeof formSchema>) => {
+    let user: User | undefined;
+
+    if (values.email === 'admin@gmail.com' && values.password === '123456') {
+      user = availableUsers.find((u) => u.role === 'admin');
+    } else {
+      // For now, allow any other user to sign in with their email and any password
+      // This part can be replaced with a real authentication system
+      user = availableUsers.find((u) => u.email === values.email && u.role !== 'admin');
+    }
+
+    if (user) {
+      setUser(user);
+      router.push('/');
+    } else {
+      toast({
+        variant: 'destructive',
+        title: 'Login Failed',
+        description: 'Invalid user ID or password.',
+      });
+    }
   };
 
   return (
@@ -32,31 +77,42 @@ export default function LoginPage() {
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
           <CardTitle>Welcome Back</CardTitle>
-          <CardDescription>Select a profile to sign in</CardDescription>
+          <CardDescription>Enter your credentials to sign in</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
-            {availableUsers.map((user) => {
-              const userInitials = user.name.split(' ').map((n) => n[0]).join('');
-              return (
-                <Button
-                  key={user.id}
-                  onClick={() => handleLogin(user)}
-                  variant="outline"
-                  className="w-full h-14 justify-start"
-                >
-                  <Avatar className="mr-4">
-                    <AvatarImage src={`https://picsum.photos/seed/${user.id}/40/40`} />
-                    <AvatarFallback>{userInitials}</AvatarFallback>
-                  </Avatar>
-                  <div className="text-left">
-                    <div className="font-semibold">{user.name}</div>
-                    <div className="text-sm text-muted-foreground capitalize">{user.role}</div>
-                  </div>
-                </Button>
-              )
-            })}
-          </div>
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(handleLogin)} className="space-y-4">
+              <FormField
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Email</FormLabel>
+                    <FormControl>
+                      <Input placeholder="user@example.com" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="password"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Password</FormLabel>
+                    <FormControl>
+                      <Input type="password" placeholder="••••••••" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <Button type="submit" className="w-full">
+                Sign In
+              </Button>
+            </form>
+          </Form>
         </CardContent>
       </Card>
     </main>
