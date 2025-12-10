@@ -49,22 +49,26 @@ const NumericalProblemStepSchema = z.object({
 
 export const GivenDataSchema = z.object({
     id: z.string().min(1),
-    symbol: z.string().min(1),
-    meaning: z.string().min(1),
-    value: z.string().min(1),
-    unit: z.string().min(1),
+    symbol: z.string().min(1, { message: 'Symbol is required.' }),
+    meaning: z.string().min(1, { message: 'Meaning is required.' }),
+    value: z.string().min(1, { message: 'Value is required.' }),
+    unit: z.string().min(1, { message: 'Unit is required.' }),
 });
 
 export const NumericalProblemSchema = z.object({
-  id: z.string().min(1),
-  title: z.string().min(1, 'Title is required.'),
+  id: z.string().optional(), // Optional for creation
+  title: z.string().min(5, 'Title must be at least 5 characters long.').max(180, 'Title cannot be longer than 180 characters.'),
   unit: z.string().min(1, 'Unit/Chapter is required.'),
   difficulty: z.enum(['Easy', 'Medium', 'Hard']),
   language: z.enum(['English', 'Hindi', 'Both']),
   protected: z.boolean(),
   allowBackNavigation: z.boolean(),
-  ownerId: z.string().min(1),
+  ownerId: z.string().optional(),
   status: z.enum(['Draft', 'Published', 'Protected']),
-  steps: z.array(NumericalProblemStepSchema).min(1, 'At least one step is required.'),
+  steps: z.array(NumericalProblemStepSchema).min(0, 'At least one step is required.'),
   givenData: z.array(GivenDataSchema).optional(),
 });
+
+export type NumericalProblemFormValues = z.infer<typeof NumericalProblemSchema>;
+
+    

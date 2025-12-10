@@ -14,14 +14,18 @@ const checkPermissions = (userId: string, problem?: NumericalProblem) => {
 
     if (user.role === 'superadmin') return true;
     if (user.role === 'admin' && (!problem || !problem.protected)) return true;
+    
+    // Allow instructors to edit their own non-protected problems
     if (user.role === 'instructor' && problem?.ownerId === userId && !problem.protected) return true;
     
-    if (!problem) { // For create
-      if (user.role === 'instructor' || user.role === 'admin') return true;
+    // Allow create for admin/instructor
+    if (!problem && (user.role === 'admin' || user.role === 'instructor')) {
+      return true;
     }
 
     throw new Error('You do not have permission to perform this action.');
 };
+
 
 const createVersion = (problem: NumericalProblem, editorId: string, summary: string) => {
     const newVersion = {
@@ -41,76 +45,113 @@ export async function createNumerical(formData: FormData) {
   const rawData = Object.fromEntries(formData.entries());
   // This is a placeholder for a real user session
   const userId = 'user-2'; 
-  checkPermissions(userId);
-
-  const newProblemData = {
-      ...JSON.parse(rawData.problemData as string),
-      id: `num-${Date.now()}`,
-      ownerId: userId,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-  };
   
-  const validation = NumericalProblemSchema.safeParse(newProblemData);
+  try {
+    checkPermissions(userId);
+    
+    const parsedData = JSON.parse(rawData.problemData as string);
+    const newProblemData = {
+        ...parsedData,
+        id: `num-${Date.now()}`,
+        ownerId: userId,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+    };
+    
+    const validation = NumericalProblemSchema.safeParse(newProblemData);
+    
+    if (!validation.success) {
+      return { success: false, errors: validation.error.flatten().fieldErrors };
+    }
+    
+    // Ensure non-superadmins cannot set 'protected'
+    if (validation.data.protected) {
+        const user = users.find(u => u.id === userId);
+        if (user?.role !== 'superadmin') {
+            throw new Error('Only superadmins can create protected problems.');
+        }
+    }
 
-  if (!validation.success) {
-    return { success: false, errors: validation.error.flatten().fieldErrors };
+    numericalProblems.push(validation.data as NumericalProblem);
+    createVersion(validation.data as NumericalProblem, userId, 'Initial creation.');
+
+    revalidatePath('/admin/numericals');
+    return { success: true, problem: validation.data };
+
+  } catch (error: any) {
+    return { success: false, errors: { form: [error.message] } };
   }
-
-  numericalProblems.push(validation.data);
-  createVersion(validation.data, userId, 'Initial creation.');
-
-  revalidatePath('/admin/numericals');
-  return { success: true, problem: validation.data };
 }
 
 export async function updateNumerical(problemId: string, formData: FormData) {
   const rawData = Object.fromEntries(formData.entries());
   const userId = 'user-2'; // Placeholder user
   
-  const existingProblem = numericalProblems.find(p => p.id === problemId);
-  if (!existingProblem) throw new Error('Problem not found');
+  try {
+    const existingProblem = numericalProblems.find(p => p.id === problemId);
+    if (!existingProblem) throw new Error('Problem not found');
 
-  checkPermissions(userId, existingProblem);
-  
-  const updatedProblemData = {
-    ...existingProblem,
-    ...JSON.parse(rawData.problemData as string),
-    updatedAt: new Date().toISOString(),
-  };
+    checkPermissions(userId, existingProblem);
+    
+    const parsedData = JSON.parse(rawData.problemData as string);
+    
+    // Ensure non-superadmins cannot set 'protected'
+    if (parsedData.protected && !existingProblem.protected) {
+         const user = users.find(u => u.id === userId);
+        if (user?.role !== 'superadmin') {
+            throw new Error('Only superadmins can set problems to protected.');
+        }
+    }
+    
+    const updatedProblemData = {
+      ...existingProblem,
+      ...parsedData,
+      updatedAt: new Date().toISOString(),
+    };
 
-  const validation = NumericalProblemSchema.safeParse(updatedProblemData);
+    const validation = NumericalProblemSchema.safeParse(updatedProblemData);
 
-  if (!validation.success) {
-    return { success: false, errors: validation.error.flatten().fieldErrors };
+    if (!validation.success) {
+      return { success: false, errors: validation.error.flatten().fieldErrors };
+    }
+    
+    const index = numericalProblems.findIndex(p => p.id === problemId);
+    numericalProblems[index] = validation.data as NumericalProblem;
+    createVersion(validation.data as NumericalProblem, userId, 'Problem updated.');
+
+
+    revalidatePath('/admin/numericals');
+    revalidatePath(`/admin/numericals/${problemId}`);
+    return { success: true, problem: validation.data };
+
+  } catch (error: any) {
+      return { success: false, errors: { form: [error.message] } };
   }
-  
-  const index = numericalProblems.findIndex(p => p.id === problemId);
-  numericalProblems[index] = validation.data;
-  createVersion(validation.data, userId, 'Problem updated.');
-
-
-  revalidatePath('/admin/numericals');
-  revalidatePath(`/admin/numericals/${problemId}`);
-  return { success: true, problem: validation.data };
 }
 
 export async function deleteNumerical(problemId: string) {
     const userId = 'user-2'; // Placeholder user
-    const index = numericalProblems.findIndex(p => p.id === problemId);
-
-    if (index === -1) throw new Error('Problem not found');
     
-    checkPermissions(userId, numericalProblems[index]);
+    try {
+        const index = numericalProblems.findIndex(p => p.id === problemId);
 
-    numericalProblems.splice(index, 1);
-    
-    // Also remove versions
-    const versionsIndex = numericalProblemVersions.findIndex(v => v.numericalId === problemId);
-    if(versionsIndex !== -1) {
-        numericalProblemVersions.splice(versionsIndex, 1);
+        if (index === -1) throw new Error('Problem not found');
+        
+        checkPermissions(userId, numericalProblems[index]);
+
+        numericalProblems.splice(index, 1);
+        
+        // Also remove versions
+        const versionsIndex = numericalProblemVersions.findIndex(v => v.numericalId === problemId);
+        if(versionsIndex !== -1) {
+            numericalProblemVersions.splice(versionsIndex, 1);
+        }
+
+        revalidatePath('/admin/numericals');
+        return { success: true };
+    } catch (error: any) {
+        return { success: false, error: error.message };
     }
-
-    revalidatePath('/admin/numericals');
-    return { success: true };
 }
+
+    
