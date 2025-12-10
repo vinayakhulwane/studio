@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { useParams, useRouter, useLocation } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { DndProvider } from 'react-dnd';
@@ -23,6 +23,7 @@ import {
   History,
   RotateCcw,
   FileDown,
+  Upload,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
@@ -87,13 +88,6 @@ export default function NumericalEditorPage() {
   const { toast } = useToast();
   const { id } = params;
   
-  // TODO: `useLocation` is not a standard Next.js hook. 
-  // This is a placeholder for however state is passed in your routing setup.
-  // In a standard React Router app, you would use `useLocation`.
-  // For Next.js App Router, you might need a different approach like query params or a temporary client-side store.
-  const location = (typeof window !== 'undefined') ? window.history.state : { state: null };
-  const prefillData = location?.state?.prefill;
-
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isVersionHistoryOpen, setVersionHistoryOpen] = useState(false);
@@ -128,15 +122,31 @@ export default function NumericalEditorPage() {
 
   useEffect(() => {
     if (!user) return;
+    
+    // This is a workaround to get router state in Next.js App Router.
+    // A more robust solution might use query params or a client-side store for complex state.
+    const prefillData = (typeof window !== 'undefined' && window.history.state?.state?.prefill) 
+      ? window.history.state.state.prefill 
+      : null;
+
     if (id === 'new') {
-        if (prefillData) {
-            form.reset(prefillData);
-            toast({
-                title: 'Editor Pre-filled',
-                description: 'Data from the JSON file has been loaded into the editor.',
-            });
+      if (prefillData) {
+        // We have prefill data from the import flow
+        const validation = NumericalProblemSchema.safeParse(prefillData);
+        if (validation.success) {
+          form.reset(validation.data);
+          toast({
+            title: 'Editor Pre-filled',
+            description: 'Data from the JSON file has been loaded into the editor.',
+          });
         } else {
-            form.reset({
+           toast({
+            variant: 'destructive',
+            title: 'Prefill Validation Failed',
+            description: 'The provided JSON data was invalid. Please check the format.',
+           });
+           // Reset to a clean state
+           form.reset({
                 title: '',
                 unit: '',
                 difficulty: 'Medium',
@@ -149,8 +159,24 @@ export default function NumericalEditorPage() {
                 ownerId: user?.id,
             });
         }
+      } else {
+        // It's a regular new problem, not from import
+        form.reset({
+            title: '',
+            unit: '',
+            difficulty: 'Medium',
+            language: 'English',
+            protected: false,
+            allowBackNavigation: true,
+            steps: [],
+            givenData: [],
+            status: 'Draft',
+            ownerId: user?.id,
+        });
+      }
       setIsLoading(false);
     } else if (typeof id === 'string') {
+      // It's an existing problem
       const existingProblem = numericalProblems.find((p) => p.id === id);
       if (existingProblem) {
         form.reset(existingProblem as NumericalProblemFormValues);
@@ -164,7 +190,7 @@ export default function NumericalEditorPage() {
       }
       setIsLoading(false);
     }
-  }, [id, router, toast, form, user, prefillData]);
+  }, [id, router, toast, form, user]);
   
   const handleSave = async (values: NumericalProblemFormValues, publish = false) => {
     setIsSaving(true);
@@ -610,7 +636,7 @@ export default function NumericalEditorPage() {
 
                 <Card className="print:hidden">
                   <CardHeader>
-                    <CardTitle>F. Utilities</CardTitle>
+                    <CardTitle>Utilities</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div>
@@ -621,14 +647,12 @@ export default function NumericalEditorPage() {
                         </div>
                     </div>
                     <div className="flex flex-col gap-2">
-                      <Button
+                       <Button
                         type="button"
                         variant="outline"
-                        onClick={() =>
-                          toast({ title: 'Not implemented in this step' })
-                        }
+                        onClick={() => router.push('/admin/numericals')}
                       >
-                        <FileDown className="mr-2 h-4 w-4" />
+                        <Upload className="mr-2 h-4 w-4" />
                         Import JSON
                       </Button>
                       <Button
