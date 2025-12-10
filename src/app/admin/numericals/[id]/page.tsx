@@ -123,13 +123,19 @@ export default function NumericalEditorPage() {
   useEffect(() => {
     if (!user) return;
     
-    // This is a workaround to get router state in Next.js App Router.
-    // A more robust solution might use query params or a client-side store for complex state.
-    const prefillData = (typeof window !== 'undefined' && window.history.state?.state?.prefill) 
-      ? window.history.state.state.prefill 
-      : null;
-
+    // Check for pre-fill data from sessionStorage for new problems
     if (id === 'new') {
+        let prefillData = null;
+        try {
+            const storedPrefill = sessionStorage.getItem('numerical_prefill');
+            if (storedPrefill) {
+                prefillData = JSON.parse(storedPrefill);
+                sessionStorage.removeItem('numerical_prefill'); // Clean up after reading
+            }
+        } catch (e) {
+            console.error("Could not parse prefill data from sessionStorage", e);
+        }
+
       if (prefillData) {
         // We have prefill data from the import flow
         const validation = NumericalProblemSchema.safeParse(prefillData);

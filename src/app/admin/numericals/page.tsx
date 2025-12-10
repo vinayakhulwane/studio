@@ -168,7 +168,9 @@ export default function NumericalManagementPage() {
 
   const handleImport = () => {
     if (parsedJson) {
-      router.push('/admin/numericals/new', { state: { prefill: parsedJson } } as any);
+      // Use sessionStorage to pass state as Next.js App Router `router.push` doesn't support state objects.
+      sessionStorage.setItem('numerical_prefill', JSON.stringify(parsedJson));
+      router.push('/admin/numericals/new');
       setImportOpen(false);
       setParsedJson(null);
       setValidationErrors([]);
