@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
@@ -6,6 +7,7 @@ import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
+import dynamic from 'next/dynamic';
 import {
   Info,
   PlusCircle,
@@ -60,34 +62,8 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 
-// This is a simplified D&D implementation placeholder.
-const StepCard = ({
-  step,
-  index,
-}: {
-  step: NumericalProblemStep;
-  index: number;
-  moveStep: (dragIndex: number, hoverIndex: number) => void;
-}) => {
-  return (
-    <Card className="flex items-center justify-between p-3">
-      <div className="flex items-center gap-3">
-        <GripVertical className="h-5 w-5 cursor-move text-muted-foreground" />
-        <div>
-          <p className="font-medium">{step.title || `Step ${index + 1}`}</p>
-          <Badge variant="outline" className="mt-1">
-            {step.type}
-          </Badge>
-        </div>
-      </div>
-      <div className="flex items-center gap-2">
-        <Button variant="ghost" size="icon" className="h-8 w-8">
-          <Trash2 className="h-4 w-4" />
-        </Button>
-      </div>
-    </Card>
-  );
-};
+const StepCard = dynamic(() => import('@/components/numericals/step-card'), { ssr: false });
+
 
 export default function NumericalEditorPage() {
   const { user } = useUser();
@@ -221,6 +197,10 @@ export default function NumericalEditorPage() {
         points: 1,
     });
   };
+
+  const moveStepCard = useCallback((dragIndex: number, hoverIndex: number) => {
+    moveStep(dragIndex, hoverIndex);
+  }, [moveStep]);
 
 
   if (isLoading)
@@ -517,8 +497,10 @@ export default function NumericalEditorPage() {
                       <StepCard
                         key={step.id}
                         index={index}
+                        id={step.id}
                         step={step}
-                        moveStep={moveStep}
+                        moveStep={moveStepCard}
+                        onDelete={() => removeStep(index)}
                       />
                     ))}
                   </CardContent>
@@ -634,3 +616,5 @@ export default function NumericalEditorPage() {
     </DndProvider>
   );
 }
+
+    
