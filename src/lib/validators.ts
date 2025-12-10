@@ -48,11 +48,11 @@ const NumericalProblemStepSchema = z.object({
 });
 
 export const GivenDataSchema = z.object({
-    id: z.string().min(1),
-    symbol: z.string().min(1, { message: 'Symbol is required.' }),
+    id: z.string(),
+    symbol: z.string().min(1, { message: 'Symbol is required.' }).max(6, { message: 'Max 6 chars.'}),
     meaning: z.string().min(1, { message: 'Meaning is required.' }),
     value: z.string().min(1, { message: 'Value is required.' }),
-    unit: z.string().min(1, { message: 'Unit is required.' }),
+    unit: z.string().optional(),
 });
 
 export const NumericalProblemSchema = z.object({
@@ -65,10 +65,19 @@ export const NumericalProblemSchema = z.object({
   allowBackNavigation: z.boolean(),
   ownerId: z.string().optional(),
   status: z.enum(['Draft', 'Published', 'Protected']),
-  steps: z.array(NumericalProblemStepSchema).min(0, 'At least one step is required.'),
+  steps: z.array(NumericalProblemStepSchema).min(0),
   givenData: z.array(GivenDataSchema).optional(),
+}).refine((data) => {
+    if (data.givenData) {
+        const symbols = data.givenData.map(d => d.symbol);
+        const uniqueSymbols = new Set(symbols);
+        return uniqueSymbols.size === symbols.length;
+    }
+    return true;
+}, {
+    message: "Symbols must be unique.",
+    path: ["givenData"],
 });
 
-export type NumericalProblemFormValues = z.infer<typeof NumericalProblemSchema>;
 
-    
+export type NumericalProblemFormValues = z.infer<typeof NumericalProblemSchema>;

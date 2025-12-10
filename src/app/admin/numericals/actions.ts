@@ -50,18 +50,18 @@ export async function createNumerical(formData: FormData) {
     checkPermissions(userId);
     
     const parsedData = JSON.parse(rawData.problemData as string);
-    const newProblemData = {
-        ...parsedData,
-        id: `num-${Date.now()}`,
-        ownerId: userId,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
+
+    // Create a temporary ID for validation if it doesn't exist
+    const problemToValidate = {
+      ...parsedData,
+      id: parsedData.id || `temp-${Date.now()}`
     };
     
-    const validation = NumericalProblemSchema.safeParse(newProblemData);
+    const validation = NumericalProblemSchema.safeParse(problemToValidate);
     
     if (!validation.success) {
-      return { success: false, errors: validation.error.flatten().fieldErrors };
+      console.error("Validation failed:", validation.error.flatten());
+      return { success: false, errors: validation.error.flatten() };
     }
     
     // Ensure non-superadmins cannot set 'protected'
@@ -71,12 +71,21 @@ export async function createNumerical(formData: FormData) {
             throw new Error('Only superadmins can create protected problems.');
         }
     }
+    
+    const newProblem: NumericalProblem = {
+        ...validation.data,
+        id: `num-${Date.now()}`,
+        ownerId: userId,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+    };
 
-    numericalProblems.push(validation.data as NumericalProblem);
-    createVersion(validation.data as NumericalProblem, userId, 'Initial creation.');
+
+    numericalProblems.push(newProblem);
+    createVersion(newProblem, userId, 'Initial creation.');
 
     revalidatePath('/admin/numericals');
-    return { success: true, problem: validation.data };
+    return { success: true, problem: newProblem };
 
   } catch (error: any) {
     return { success: false, errors: { form: [error.message] } };
@@ -112,7 +121,8 @@ export async function updateNumerical(problemId: string, formData: FormData) {
     const validation = NumericalProblemSchema.safeParse(updatedProblemData);
 
     if (!validation.success) {
-      return { success: false, errors: validation.error.flatten().fieldErrors };
+      console.error("Validation failed on update:", validation.error.flatten());
+      return { success: false, errors: validation.error.flatten() };
     }
     
     const index = numericalProblems.findIndex(p => p.id === problemId);
@@ -153,5 +163,3 @@ export async function deleteNumerical(problemId: string) {
         return { success: false, error: error.message };
     }
 }
-
-    

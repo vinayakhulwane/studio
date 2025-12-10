@@ -16,6 +16,7 @@ import {
   Monitor,
   AlertTriangle,
   BrainCircuit,
+  CheckCircle,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/contexts/user-context';
@@ -111,6 +112,7 @@ export default function NumericalEditorPage() {
       givenData: [],
       status: 'Draft',
     },
+    mode: 'onChange',
   });
 
   const { fields, append, remove } = useFieldArray({
@@ -177,11 +179,12 @@ export default function NumericalEditorPage() {
         if (id === 'new') {
             router.push(`/admin/numericals/${result.problem.id}`);
         }
+        form.reset(result.problem); // Resync form with saved data
     } else {
          toast({
             variant: 'destructive',
             title: 'Save Failed',
-            description: result.errors ? JSON.stringify(result.errors) : 'An unknown error occurred.',
+            description: result.errors ? JSON.stringify(result.errors.form) : 'An unknown error occurred.',
         });
     }
   };
@@ -370,15 +373,20 @@ export default function NumericalEditorPage() {
                         control={form.control}
                         name="allowBackNavigation"
                         render={({ field }) => (
-                          <FormItem className="flex flex-row items-center space-x-2">
-                             <FormControl>
+                           <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                            <div className="space-y-0.5">
+                                <FormLabel>Allow Back Navigation</FormLabel>
+                                <FormDescription className="text-xs">
+                                  Can users go back to previous steps?
+                                </FormDescription>
+                            </div>
+                            <FormControl>
                                <Switch
                                  checked={field.value}
                                  onCheckedChange={field.onChange}
                                />
                              </FormControl>
-                             <Label htmlFor="allowBackNavigation">Allow Back Navigation</Label>
-                          </FormItem>
+                           </FormItem>
                         )}
                       />
                     </div>
@@ -387,51 +395,94 @@ export default function NumericalEditorPage() {
 
                 {/* B. Given Data Builder */}
                 <Card>
-                  <CardHeader>
-                    <CardTitle>B. Given Data</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-2">
-                      <div className="grid grid-cols-5 gap-2 font-medium text-sm text-muted-foreground px-2">
-                        <span>Symbol</span>
-                        <span>Meaning</span>
-                        <span>Value</span>
-                        <span>Unit</span>
-                        <span></span>
-                      </div>
-                      {fields.map((data, index) => (
-                        <div key={data.id} className="grid grid-cols-5 gap-2 items-center">
-                           <Input {...form.register(`givenData.${index}.symbol`)} placeholder="e.g., W"/>
-                           <Input {...form.register(`givenData.${index}.meaning`)} placeholder="e.g., Load"/>
-                           <Input {...form.register(`givenData.${index}.value`)} placeholder="e.g., 1400"/>
-                           <Input {...form.register(`givenData.${index}.unit`)} placeholder="e.g., N"/>
-                            <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
-                                <Trash2 className="h-4 w-4" />
-                            </Button>
+                    <CardHeader>
+                        <CardTitle>B. Given Data</CardTitle>
+                         <CardDescription>Define the known values for this problem.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="space-y-4">
+                        {fields.length > 0 && (
+                             <div className="grid grid-cols-[1fr_1fr_1fr_1fr_auto] gap-2 font-medium text-sm text-muted-foreground px-1">
+                                <span>Symbol</span>
+                                <span>Meaning</span>
+                                <span>Value</span>
+                                <span>Unit</span>
+                            </div>
+                        )}
+                        {fields.map((field, index) => (
+                            <div key={field.id} className="grid grid-cols-[1fr_1fr_1fr_1fr_auto] gap-2 items-start">
+                                <FormField
+                                    control={form.control}
+                                    name={`givenData.${index}.symbol`}
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormControl><Input placeholder="e.g., W" {...field} /></FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                <FormField
+                                    control={form.control}
+                                    name={`givenData.${index}.meaning`}
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormControl><Input placeholder="e.g., Load" {...field} /></FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                               <FormField
+                                    control={form.control}
+                                    name={`givenData.${index}.value`}
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormControl><Input placeholder="e.g., 1400" {...field} /></FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                <FormField
+                                    control={form.control}
+                                    name={`givenData.${index}.unit`}
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormControl><Input placeholder="e.g., N" {...field} /></FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
+                                    <Trash2 className="h-4 w-4" />
+                                </Button>
+                            </div>
+                        ))}
                         </div>
-                      ))}
-                    </div>
-                    <div className="mt-4 flex gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => append({ id: `gd-${Date.now()}`, symbol: '', meaning: '', value: '', unit: '' })}
-                      >
-                        <PlusCircle className="mr-2 h-4 w-4" /> Add Row
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() =>
-                          toast({ title: 'Not implemented in this step' })
-                        }
-                      >
-                        <BrainCircuit className="mr-2 h-4 w-4" /> Auto-Extract
-                      </Button>
-                    </div>
-                  </CardContent>
+                         {fields.length === 0 && (
+                            <div className="text-center text-sm text-muted-foreground py-4">
+                                No given data yet. Add the first symbol to begin.
+                            </div>
+                        )}
+                        <div className="mt-4 flex gap-2">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => append({ id: `gd-${Date.now()}`, symbol: '', meaning: '', value: '', unit: '' })}
+                        >
+                            <PlusCircle className="mr-2 h-4 w-4" /> Add Row
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() =>
+                            toast({ title: 'Not implemented in this step' })
+                            }
+                        >
+                            <BrainCircuit className="mr-2 h-4 w-4" /> Auto-Extract
+                        </Button>
+                        </div>
+                    </CardContent>
                 </Card>
 
                 {/* C. Step Builder */}
@@ -470,15 +521,15 @@ export default function NumericalEditorPage() {
                     <Tabs defaultValue="student">
                       <TabsList className="grid w-full grid-cols-3">
                         <TabsTrigger value="student">
-                          <Monitor className="mr-2" />
+                          <Monitor className="mr-2 h-4 w-4" />
                           Student
                         </TabsTrigger>
                         <TabsTrigger value="teacher">
-                          <Book className="mr-2" />
+                          <Book className="mr-2 h-4 w-4" />
                           Teacher
                         </TabsTrigger>
                         <TabsTrigger value="printable">
-                          <Printer className="mr-2" />
+                          <Printer className="mr-2 h-4 w-4" />
                           Print
                         </TabsTrigger>
                       </TabsList>
@@ -523,10 +574,10 @@ export default function NumericalEditorPage() {
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div>
-                      <Label>Validation</Label>
+                      <Label>Validation Status</Label>
                        <div className={`flex items-center gap-2 text-sm mt-1 ${form.formState.isValid ? 'text-green-600' : 'text-orange-600'}`}>
                            {form.formState.isValid ? <CheckCircle className="h-4 w-4" /> : <AlertTriangle className="h-4 w-4" />}
-                           <span>{form.formState.isValid ? 'Validated' : Object.keys(form.formState.errors).length > 0 ? 'Invalid fields' : 'Not validated yet'}</span>
+                           <span>{form.formState.isValid ? 'Validated' : Object.keys(form.formState.errors).length > 0 ? `${Object.keys(form.formState.errors).length} error(s)` : 'Not validated'}</span>
                         </div>
                     </div>
                     <div className="flex flex-col gap-2">
@@ -569,5 +620,3 @@ export default function NumericalEditorPage() {
     </DndProvider>
   );
 }
-
-    
