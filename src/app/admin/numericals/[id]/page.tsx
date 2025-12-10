@@ -115,9 +115,14 @@ export default function NumericalEditorPage() {
     mode: 'onChange',
   });
 
-  const { fields, append, remove } = useFieldArray({
+  const { fields: givenDataFields, append: appendGivenData, remove: removeGivenData } = useFieldArray({
     control: form.control,
     name: 'givenData',
+  });
+
+  const { fields: stepsFields, append: appendStep, remove: removeStep, move: moveStep } = useFieldArray({
+      control: form.control,
+      name: 'steps',
   });
 
   useEffect(() => {
@@ -206,8 +211,17 @@ export default function NumericalEditorPage() {
     }
   };
 
+  const handleAddStep = () => {
+    appendStep({
+        id: `step-${Date.now()}`,
+        type: 'numeric_input',
+        title: `New Step ${stepsFields.length + 1}`,
+        question: '',
+        hint: '',
+        points: 1,
+    });
+  };
 
-  const moveStep = () => {}; // Placeholder for D&D logic
 
   if (isLoading)
     return (
@@ -401,7 +415,7 @@ export default function NumericalEditorPage() {
                     </CardHeader>
                     <CardContent>
                         <div className="space-y-4">
-                        {fields.length > 0 && (
+                        {givenDataFields.length > 0 && (
                              <div className="grid grid-cols-[1fr_1fr_1fr_1fr_auto] gap-2 font-medium text-sm text-muted-foreground px-1">
                                 <span>Symbol</span>
                                 <span>Meaning</span>
@@ -409,7 +423,7 @@ export default function NumericalEditorPage() {
                                 <span>Unit</span>
                             </div>
                         )}
-                        {fields.map((field, index) => (
+                        {givenDataFields.map((field, index) => (
                             <div key={field.id} className="grid grid-cols-[1fr_1fr_1fr_1fr_auto] gap-2 items-start">
                                 <FormField
                                     control={form.control}
@@ -451,13 +465,13 @@ export default function NumericalEditorPage() {
                                         </FormItem>
                                     )}
                                 />
-                                <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
+                                <Button type="button" variant="ghost" size="icon" onClick={() => removeGivenData(index)}>
                                     <Trash2 className="h-4 w-4" />
                                 </Button>
                             </div>
                         ))}
                         </div>
-                         {fields.length === 0 && (
+                         {givenDataFields.length === 0 && (
                             <div className="text-center text-sm text-muted-foreground py-4">
                                 No given data yet. Add the first symbol to begin.
                             </div>
@@ -467,7 +481,7 @@ export default function NumericalEditorPage() {
                             type="button"
                             variant="outline"
                             size="sm"
-                            onClick={() => append({ id: `gd-${Date.now()}`, symbol: '', meaning: '', value: '', unit: '' })}
+                            onClick={() => appendGivenData({ id: `gd-${Date.now()}`, symbol: '', meaning: '', value: '', unit: '' })}
                         >
                             <PlusCircle className="mr-2 h-4 w-4" /> Add Row
                         </Button>
@@ -489,17 +503,17 @@ export default function NumericalEditorPage() {
                 <Card>
                   <CardHeader className="flex flex-row items-center justify-between">
                     <CardTitle>C. Steps</CardTitle>
-                    <Button variant="outline" size="sm" type="button">
+                    <Button variant="outline" size="sm" type="button" onClick={handleAddStep}>
                       <PlusCircle className="mr-2 h-4 w-4" /> Add Step
                     </Button>
                   </CardHeader>
                   <CardContent className="space-y-3">
-                    {form.watch('steps')?.length === 0 && (
+                    {stepsFields.length === 0 && (
                       <p className="text-center text-sm text-muted-foreground py-4">
                         No steps yet. Click "Add Step" to begin.
                       </p>
                     )}
-                    {form.watch('steps')?.map((step, index) => (
+                    {stepsFields.map((step, index) => (
                       <StepCard
                         key={step.id}
                         index={index}
