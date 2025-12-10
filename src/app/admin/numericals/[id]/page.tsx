@@ -44,7 +44,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Tooltip,
   TooltipContent,
@@ -61,6 +60,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
+import LivePreviewPanel from '@/components/numericals/live-preview-panel';
 
 const StepCard = dynamic(() => import('@/components/numericals/step-card'), { ssr: false });
 
@@ -201,6 +201,8 @@ export default function NumericalEditorPage() {
   const moveStepCard = useCallback((dragIndex: number, hoverIndex: number) => {
     moveStep(dragIndex, hoverIndex);
   }, [moveStep]);
+  
+  const watchedEditorState = form.watch();
 
 
   if (isLoading)
@@ -509,60 +511,7 @@ export default function NumericalEditorPage() {
 
               {/* Right Column - Preview & Utilities */}
               <div className="col-span-1 flex flex-col gap-6">
-                <Card>
-                  <CardHeader>
-                    <CardTitle>E. Live Preview</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <Tabs defaultValue="student">
-                      <TabsList className="grid w-full grid-cols-3">
-                        <TabsTrigger value="student">
-                          <Monitor className="mr-2 h-4 w-4" />
-                          Student
-                        </TabsTrigger>
-                        <TabsTrigger value="teacher">
-                          <Book className="mr-2 h-4 w-4" />
-                          Teacher
-                        </TabsTrigger>
-                        <TabsTrigger value="printable">
-                          <Printer className="mr-2 h-4 w-4" />
-                          Print
-                        </TabsTrigger>
-                      </TabsList>
-                      <TabsContent
-                        value="student"
-                        className="mt-4 min-h-[200px] rounded-md border p-4"
-                      >
-                        <h3 className="font-bold text-lg">
-                          {form.watch('title') || 'Problem Title'}
-                        </h3>
-                        <p className="text-sm text-muted-foreground">
-                          {form.watch('unit') || 'Unit Name'}
-                        </p>
-                        <hr className="my-4" />
-                        <p className="text-sm text-muted-foreground">
-                          Student preview not fully implemented in this step.
-                        </p>
-                      </TabsContent>
-                      <TabsContent
-                        value="teacher"
-                        className="mt-4 min-h-[200px] rounded-md border p-4"
-                      >
-                        <p className="text-sm text-muted-foreground">
-                          Teacher preview not implemented yet.
-                        </p>
-                      </TabsContent>
-                      <TabsContent
-                        value="printable"
-                        className="mt-4 min-h-[200px] rounded-md border p-4"
-                      >
-                        <p className="text-sm text-muted-foreground">
-                          Printable preview not implemented yet.
-                        </p>
-                      </TabsContent>
-                    </Tabs>
-                  </CardContent>
-                </Card>
+                <LivePreviewPanel editorState={watchedEditorState} />
 
                 <Card>
                   <CardHeader>
@@ -616,5 +565,3 @@ export default function NumericalEditorPage() {
     </DndProvider>
   );
 }
-
-    
