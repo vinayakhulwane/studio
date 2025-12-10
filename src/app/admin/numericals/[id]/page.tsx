@@ -138,6 +138,11 @@ export default function NumericalEditorPage() {
 
       if (prefillData) {
         // We have prefill data from the import flow
+        // Add ownerId if it doesn't exist
+        if (!prefillData.ownerId) {
+            prefillData.ownerId = user.id;
+        }
+        
         const validation = NumericalProblemSchema.safeParse(prefillData);
         if (validation.success) {
           form.reset(validation.data);
