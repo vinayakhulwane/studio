@@ -3,7 +3,7 @@ import type React from 'react';
 import { useEffect } from 'react';
 import Sidebar from './sidebar';
 import Header from './header';
-import { useUser } from '@/contexts/user-context';
+import { useUser } from '@/hooks/use-user';
 import { useRouter } from 'next/navigation';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {

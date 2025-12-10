@@ -8,7 +8,7 @@ import * as z from 'zod';
 import { PlusCircle, Trash2 } from 'lucide-react';
 
 import DashboardLayout from '@/components/dashboard/dashboard-layout';
-import { useUser } from '@/contexts/user-context';
+import { useUser } from '@/hooks/use-user';
 import { Button } from '@/components/ui/button';
 import {
   Card,

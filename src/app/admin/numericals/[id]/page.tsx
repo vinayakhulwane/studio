@@ -25,7 +25,7 @@ import {
   FileDown,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { useUser } from '@/contexts/user-context';
+import { useUser } from '@/hooks/use-user';
 import { numericalProblems } from '@/lib/numericals-data';
 import type {
   NumericalProblem,

@@ -6,7 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { lessons } from '@/lib/data';
 import LessonCard from '@/components/dashboard/lesson-card';
 import DashboardLayout from '@/components/dashboard/dashboard-layout';
-import { useUser } from '@/contexts/user-context';
+import { useUser } from '@/hooks/use-user';
 
 export default function DashboardPage() {
   const { user } = useUser();

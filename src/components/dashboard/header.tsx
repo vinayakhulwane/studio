@@ -27,7 +27,7 @@ import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { IngeniLearnLogo } from '@/components/icons';
-import { useUser } from '@/contexts/user-context';
+import { useUser } from '@/hooks/use-user';
 
 export default function Header() {
   const { user, setUser } = useUser();

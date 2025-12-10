@@ -5,7 +5,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { ChevronDown, ChevronRight, BookOpen, Target, Repeat } from 'lucide-react';
 import DashboardLayout from '@/components/dashboard/dashboard-layout';
-import { useUser } from '@/contexts/user-context';
+import { useUser } from '@/hooks/use-user';
 import { lessons, lessonResults } from '@/lib/data';
 import type { User, LessonResult } from '@/lib/types';
 import {

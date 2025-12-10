@@ -9,7 +9,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { IngeniLearnLogo } from '@/components/icons';
-import { useUser } from '@/contexts/user-context';
+import { useUser } from '@/hooks/use-user';
 
 export default function Sidebar() {
   const { user } = useUser();

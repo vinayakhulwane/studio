@@ -8,7 +8,7 @@ import * as z from 'zod';
 import { PlusCircle, Trash2, Search } from 'lucide-react';
 
 import DashboardLayout from '@/components/dashboard/dashboard-layout';
-import { useUser } from '@/contexts/user-context';
+import { useUser } from '@/hooks/use-user';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -66,7 +66,7 @@ export default function NumericalManagementPage() {
   // Re-sync with mock data in case of updates from editor
   useEffect(() => {
     setNumericals(initialNumericals);
-  }, [initialNumericals]);
+  }, []);
 
   if (!user || !user.permissions?.includes('lesson_editor')) {
     return null;

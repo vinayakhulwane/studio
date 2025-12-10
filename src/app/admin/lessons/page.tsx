@@ -9,7 +9,7 @@ import { PlusCircle, Trash2 } from 'lucide-react';
 import Image from 'next/image';
 
 import DashboardLayout from '@/components/dashboard/dashboard-layout';
-import { useUser } from '@/contexts/user-context';
+import { useUser } from '@/hooks/use-user';
 import { Button } from '@/components/ui/button';
 import {
   Card,
