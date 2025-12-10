@@ -124,16 +124,17 @@ export default function NumericalEditorPage() {
     if (user === undefined) return; // Wait until user object is resolved
 
     const loadProblem = () => {
+      setIsLoading(true);
       let problemLoaded = false;
+
       if (id === 'new') {
         const storedPrefill = sessionStorage.getItem('numerical_prefill');
         if (storedPrefill) {
           sessionStorage.removeItem('numerical_prefill');
           try {
             const prefillData = JSON.parse(storedPrefill);
-            // Ensure ownerId is set for validation purposes
-            if (!prefillData.ownerId) {
-              prefillData.ownerId = user?.id || 'user-unknown';
+            if (!prefillData.ownerId && user) {
+              prefillData.ownerId = user.id;
             }
             
             const validation = NumericalProblemSchema.safeParse(prefillData);
@@ -159,7 +160,7 @@ export default function NumericalEditorPage() {
         }
         
         if (!problemLoaded) {
-           // Standard new problem
+           // Standard new problem if no (or invalid) prefill
            form.reset({ ownerId: user?.id, title: '', unit: '', difficulty: 'Medium', language: 'English', protected: false, allowBackNavigation: true, steps: [], givenData: [], status: 'Draft' });
         }
       } else if (typeof id === 'string') {
@@ -175,7 +176,7 @@ export default function NumericalEditorPage() {
     };
 
     loadProblem();
-  }, [id, user]); // Only re-run if id or user changes.
+  }, [user, id, form, router, toast]);
   
   const handleSave = async (values: NumericalProblemFormValues, publish = false) => {
     setIsSaving(true);
@@ -293,7 +294,7 @@ export default function NumericalEditorPage() {
   const watchedEditorState = form.watch();
 
 
-  if (isLoading || !user)
+  if (isLoading || user === undefined)
     return (
       <DashboardLayout>
         <div>Loading...</div>
@@ -721,7 +722,5 @@ export default function NumericalEditorPage() {
     </DndProvider>
   );
 }
-
-    
 
     
