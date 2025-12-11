@@ -2,8 +2,8 @@
 'use client';
 
 import { createContext, useState, useMemo, useEffect } from 'react';
-import type { User, NumericalProblem, Lesson, Class, Subject, Unit } from '@/lib/types';
-import { users as initialUsers, lessons as initialLessons, initialClasses, initialSubjects, initialUnits } from '@/lib/data';
+import type { User, NumericalProblem, Lesson, Class, Subject, Unit, ProblemCategory } from '@/lib/types';
+import { users as initialUsers, lessons as initialLessons, initialClasses, initialSubjects, initialUnits, initialProblemCategories } from '@/lib/data';
 import { numericalProblems as initialNumericals } from '@/lib/numericals-data';
 
 export type UserContextType = {
@@ -38,6 +38,11 @@ export type UserContextType = {
   addUnit: (newUnit: Omit<Unit, 'id'>) => void;
   updateUnit: (unitId: string, updatedUnit: Partial<Omit<Unit, 'id'>>) => void;
   deleteUnit: (unitId: string) => void;
+
+  problemCategories: ProblemCategory[];
+  addProblemCategory: (newCategory: Omit<ProblemCategory, 'id'>) => void;
+  updateProblemCategory: (categoryId: string, updatedCategory: Partial<Omit<ProblemCategory, 'id'>>) => void;
+  deleteProblemCategory: (categoryId: string) => void;
 };
 
 export const UserContext = createContext<UserContextType | undefined>(undefined);
@@ -92,6 +97,14 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         return stored ? JSON.parse(stored) : initialUnits;
     } catch (error) { return initialUnits; }
   });
+  
+  const [problemCategories, setProblemCategories] = useState<ProblemCategory[]>(() => {
+    if (typeof window === 'undefined') return initialProblemCategories;
+    try {
+        const stored = localStorage.getItem('problemCategories');
+        return stored ? JSON.parse(stored) : initialProblemCategories;
+    } catch (error) { return initialProblemCategories; }
+  });
 
 
   useEffect(() => {
@@ -145,6 +158,12 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem('units', JSON.stringify(units));
     } catch (error) { console.error('Could not persist units to localStorage', error); }
   }, [units]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('problemCategories', JSON.stringify(problemCategories));
+    } catch (error) { console.error('Could not persist problem categories to localStorage', error); }
+  }, [problemCategories]);
 
 
   const setUserAndPersist = (user: User | null) => {
@@ -207,6 +226,10 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   const updateUnit = (unitId: string, updatedData: Partial<Omit<Unit, 'id'>>) => setUnits(prev => prev.map(u => u.id === unitId ? { ...u, ...updatedData } : u));
   const deleteUnit = (unitId: string) => setUnits(prev => prev.filter(u => u.id !== unitId));
 
+  const addProblemCategory = (newCategory: Omit<ProblemCategory, 'id'>) => setProblemCategories(prev => [...prev, { id: `pc-${Date.now()}`, ...newCategory }]);
+  const updateProblemCategory = (categoryId: string, updatedData: Partial<Omit<ProblemCategory, 'id'>>) => setProblemCategories(prev => prev.map(c => c.id === categoryId ? { ...c, ...updatedData } : c));
+  const deleteProblemCategory = (categoryId: string) => setProblemCategories(prev => prev.filter(c => c.id !== categoryId));
+
 
   const contextValue = useMemo(() => ({
     user: currentUser,
@@ -235,7 +258,11 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     addUnit,
     updateUnit,
     deleteUnit,
-  }), [currentUser, users, numericals, lessons, classes, subjects, units]);
+    problemCategories,
+    addProblemCategory,
+    updateProblemCategory,
+    deleteProblemCategory,
+  }), [currentUser, users, numericals, lessons, classes, subjects, units, problemCategories]);
 
   return (
     <UserContext.Provider value={contextValue}>

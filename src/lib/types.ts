@@ -119,3 +119,10 @@ export type Unit = {
   name: string;
   subjectId: string;
 };
+
+export type ProblemCategory = {
+  id: string;
+  name: string;
+  unitId: string;
+  numericalProblemIds: string[];
+};
