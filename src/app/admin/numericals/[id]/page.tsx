@@ -98,7 +98,7 @@ export default function NumericalEditorPage() {
 
   const form = useForm<NumericalProblemFormValues>({
     resolver: zodResolver(NumericalProblemSchema),
-    defaultValues: problemData || { ownerId: user?.id, title: '', unit: '', difficulty: 'Medium', language: 'English', protected: false, allowBackNavigation: true, steps: [], givenData: [], status: 'Draft' },
+    defaultValues: problemData || { ownerId: user?.id || '', title: '', unit: '', difficulty: 'Medium', language: 'English', protected: false, allowBackNavigation: true, steps: [], givenData: [], status: 'Draft' },
     mode: 'onChange',
   });
   
@@ -133,6 +133,7 @@ export default function NumericalEditorPage() {
             router.push('/admin/numericals');
         }
     } else {
+        if (!user) return; // Wait for user to be loaded
         setProblemData({
             ownerId: user.id,
             title: '',
@@ -744,5 +745,3 @@ export default function NumericalEditorPage() {
     </DndProvider>
   );
 }
-
-    
