@@ -1,5 +1,5 @@
 
-import type { User, Lesson, LessonResult, Class, Subject } from './types';
+import type { User, Lesson, LessonResult, Class, Subject, Unit } from './types';
 
 export const users: User[] = [
   {
@@ -124,4 +124,9 @@ export const initialSubjects: Subject[] = [
     { id: 'subject-1', name: 'Engineering Mechanics', classId: 'class-1' },
     { id: 'subject-2', name: 'Thermodynamics', classId: 'class-1' },
     { id: 'subject-3', name: 'Strength of Materials', classId: 'class-2' },
+];
+
+export const initialUnits: Unit[] = [
+    { id: 'unit-1', name: 'Introduction to Mechanics', subjectId: 'subject-1' },
+    { id: 'unit-2', name: 'Forces and Moments', subjectId: 'subject-1' },
 ];

@@ -16,6 +16,7 @@ import {
   Library,
   BookCopy,
   Home,
+  Bookmark,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -102,6 +103,13 @@ export default function Header() {
                 >
                   <BookCopy className="h-5 w-5" />
                   Subject Management
+                </Link>
+                <Link
+                  href="/admin/units"
+                  className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
+                >
+                  <Bookmark className="h-5 w-5" />
+                  Unit Management
                 </Link>
                  <Link
                   href="/admin/lessons"

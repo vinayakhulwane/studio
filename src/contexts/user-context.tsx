@@ -2,8 +2,8 @@
 'use client';
 
 import { createContext, useState, useMemo, useEffect } from 'react';
-import type { User, NumericalProblem, Lesson, Class, Subject } from '@/lib/types';
-import { users as initialUsers, lessons as initialLessons, initialClasses, initialSubjects } from '@/lib/data';
+import type { User, NumericalProblem, Lesson, Class, Subject, Unit } from '@/lib/types';
+import { users as initialUsers, lessons as initialLessons, initialClasses, initialSubjects, initialUnits } from '@/lib/data';
 import { numericalProblems as initialNumericals } from '@/lib/numericals-data';
 
 export type UserContextType = {
@@ -33,6 +33,11 @@ export type UserContextType = {
   addSubject: (newSubject: Omit<Subject, 'id'>) => void;
   updateSubject: (subjectId: string, updatedSubject: Partial<Omit<Subject, 'id'>>) => void;
   deleteSubject: (subjectId: string) => void;
+
+  units: Unit[];
+  addUnit: (newUnit: Omit<Unit, 'id'>) => void;
+  updateUnit: (unitId: string, updatedUnit: Partial<Omit<Unit, 'id'>>) => void;
+  deleteUnit: (unitId: string) => void;
 };
 
 export const UserContext = createContext<UserContextType | undefined>(undefined);
@@ -78,6 +83,14 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         const stored = localStorage.getItem('subjects');
         return stored ? JSON.parse(stored) : initialSubjects;
     } catch (error) { return initialSubjects; }
+  });
+
+  const [units, setUnits] = useState<Unit[]>(() => {
+    if (typeof window === 'undefined') return initialUnits;
+    try {
+        const stored = localStorage.getItem('units');
+        return stored ? JSON.parse(stored) : initialUnits;
+    } catch (error) { return initialUnits; }
   });
 
 
@@ -126,6 +139,12 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem('subjects', JSON.stringify(subjects));
     } catch (error) { console.error('Could not persist subjects to localStorage', error); }
   }, [subjects]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('units', JSON.stringify(units));
+    } catch (error) { console.error('Could not persist units to localStorage', error); }
+  }, [units]);
 
 
   const setUserAndPersist = (user: User | null) => {
@@ -184,6 +203,10 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   const updateSubject = (subjectId: string, updatedData: Partial<Omit<Subject, 'id'>>) => setSubjects(prev => prev.map(s => s.id === subjectId ? { ...s, ...updatedData } : s));
   const deleteSubject = (subjectId: string) => setSubjects(prev => prev.filter(s => s.id !== subjectId));
 
+  const addUnit = (newUnit: Omit<Unit, 'id'>) => setUnits(prev => [...prev, { id: `unit-${Date.now()}`, ...newUnit }]);
+  const updateUnit = (unitId: string, updatedData: Partial<Omit<Unit, 'id'>>) => setUnits(prev => prev.map(u => u.id === unitId ? { ...u, ...updatedData } : u));
+  const deleteUnit = (unitId: string) => setUnits(prev => prev.filter(u => u.id !== unitId));
+
 
   const contextValue = useMemo(() => ({
     user: currentUser,
@@ -208,7 +231,11 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     addSubject,
     updateSubject,
     deleteSubject,
-  }), [currentUser, users, numericals, lessons, classes, subjects]);
+    units,
+    addUnit,
+    updateUnit,
+    deleteUnit,
+  }), [currentUser, users, numericals, lessons, classes, subjects, units]);
 
   return (
     <UserContext.Provider value={contextValue}>

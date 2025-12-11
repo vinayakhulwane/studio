@@ -111,3 +111,9 @@ export type Subject = {
   name: string;
   classId: string;
 };
+
+export type Unit = {
+  id: string;
+  name: string;
+  subjectId: string;
+};
