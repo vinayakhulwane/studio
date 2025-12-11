@@ -7,7 +7,7 @@ import { ChevronDown, ChevronRight, BookOpen, Target, Repeat } from 'lucide-reac
 import DashboardLayout from '@/components/dashboard/dashboard-layout';
 import { useUser } from '@/hooks/use-user';
 import { lessons, lessonResults } from '@/lib/data';
-import type { User, LessonResult } from '@/lib/types';
+import type { LessonResult } from '@/lib/types';
 import {
   Card,
   CardContent,
