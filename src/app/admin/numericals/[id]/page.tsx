@@ -124,13 +124,37 @@ export default function NumericalEditorPage() {
   useEffect(() => {
     if (user === undefined) return; // Wait until user object is resolved
 
-    const loadProblem = () => {
+    const initializeForm = () => {
       setIsLoading(true);
       if (id === 'new') {
-        // For new problems, start with default values including ownerId
-        form.reset({ ownerId: user?.id, title: '', unit: '', difficulty: 'Medium', language: 'English', protected: false, allowBackNavigation: true, steps: [], givenData: [], status: 'Draft' });
+        const prefillData = sessionStorage.getItem('numerical-prefill');
+        if (prefillData) {
+          sessionStorage.removeItem('numerical-prefill');
+          try {
+            const json = JSON.parse(prefillData);
+            if (!json.ownerId && user?.id) {
+              json.ownerId = user.id;
+            }
+            const validation = NumericalProblemSchema.safeParse(json);
+            if (validation.success) {
+              form.reset(validation.data);
+              form.trigger(); // Trigger validation to update form state (isDirty, isValid)
+              toast({ title: 'Success', description: 'Problem data loaded from file.' });
+            } else {
+              toast({ variant: 'destructive', title: 'Validation Failed on Prefill', description: 'The JSON data was invalid.' });
+              // Reset to a clean new form if prefill fails
+              form.reset({ ownerId: user?.id, title: '', unit: '', difficulty: 'Medium', language: 'English', protected: false, allowBackNavigation: true, steps: [], givenData: [], status: 'Draft' });
+            }
+          } catch (e) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Could not parse prefill data.' });
+            form.reset({ ownerId: user?.id, title: '', unit: '', difficulty: 'Medium', language: 'English', protected: false, allowBackNavigation: true, steps: [], givenData: [], status: 'Draft' });
+          }
+        } else {
+          // Standard new problem
+          form.reset({ ownerId: user?.id, title: '', unit: '', difficulty: 'Medium', language: 'English', protected: false, allowBackNavigation: true, steps: [], givenData: [], status: 'Draft' });
+        }
       } else if (typeof id === 'string') {
-        // For existing problems, load from mock data
+        // Load existing problem
         const existingProblem = numericalProblems.find((p) => p.id === id);
         if (existingProblem) {
           form.reset(existingProblem as NumericalProblemFormValues);
@@ -142,7 +166,7 @@ export default function NumericalEditorPage() {
       setIsLoading(false);
     };
 
-    loadProblem();
+    initializeForm();
   }, [user, id, form, router, toast]);
   
   const handleSave = async (values: NumericalProblemFormValues, publish = false) => {
@@ -274,6 +298,7 @@ export default function NumericalEditorPage() {
           const validation = NumericalProblemSchema.safeParse(json);
           if (validation.success) {
             form.reset(validation.data);
+            form.trigger(); // Manually trigger validation to update form state
             toast({
               title: 'Import Successful',
               description: 'Problem data loaded from JSON file.',
