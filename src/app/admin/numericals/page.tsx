@@ -1,11 +1,8 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import * as z from 'zod';
 import { PlusCircle, Trash2, Search, Upload } from 'lucide-react';
 
 import DashboardLayout from '@/components/dashboard/dashboard-layout';
@@ -49,7 +46,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { deleteNumerical } from './actions';
+import { deleteNumerical, importNumerical } from './actions';
 
 export default function NumericalManagementPage() {
   const { user } = useUser();
@@ -57,6 +54,7 @@ export default function NumericalManagementPage() {
   const { toast } = useToast();
   const [numericals, setNumericals] = useState<NumericalProblem[]>(initialNumericals);
   const [filters, setFilters] = useState({ unit: '', content: '' });
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!user || !user.permissions?.includes('lesson_editor')) {
@@ -115,6 +113,44 @@ export default function NumericalManagementPage() {
   const handleFilterChange = (filterName: 'unit' | 'content', value: string) => {
     setFilters(prev => ({ ...prev, [filterName]: value }));
   };
+  
+  const handleFileImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !user) return;
+
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      try {
+        const content = e.target?.result as string;
+        const result = await importNumerical(content, user.id);
+        
+        if (result.success && result.problem) {
+            setNumericals(prev => [result.problem as NumericalProblem, ...prev]);
+            toast({ title: 'Success', description: 'Problem imported successfully.' });
+        } else {
+           const errorMessages = result.errors ? JSON.stringify(result.errors, null, 2) : 'An unknown error occurred.';
+           toast({
+            variant: 'destructive',
+            title: 'Import Failed',
+            description: <pre className="mt-2 w-[340px] rounded-md bg-slate-950 p-4"><code className="text-white">{errorMessages}</code></pre>,
+          });
+        }
+
+      } catch (error) {
+        toast({
+          variant: 'destructive',
+          title: 'Invalid File',
+          description: 'The uploaded file could not be parsed.',
+        });
+      } finally {
+        if (fileInputRef.current) {
+          fileInputRef.current.value = '';
+        }
+      }
+    };
+    reader.readAsText(file);
+  };
+
 
   const filteredNumericals = numericals.filter(n => {
     const unitMatch = filters.unit ? n.unit.toLowerCase().includes(filters.unit.toLowerCase()) : true;
@@ -135,6 +171,17 @@ export default function NumericalManagementPage() {
             </p>
           </div>
           <div className="flex gap-2">
+             <input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleFileImport}
+                accept=".json"
+                className="hidden"
+            />
+             <Button variant="outline" onClick={() => fileInputRef.current?.click()}>
+              <Upload className="mr-2 h-4 w-4" />
+              Import JSON
+            </Button>
             <Button onClick={() => router.push('/admin/numericals/new')}>
               <PlusCircle className="mr-2 h-4 w-4" />
               Add Numerical Problem
@@ -173,7 +220,7 @@ export default function NumericalManagementPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-[50px]">Sr. No.</TableHead>
+                  <TableHead className="w-[100px]">Problem Code</TableHead>
                   <TableHead>Title</TableHead>
                   <TableHead>Unit Name</TableHead>
                   <TableHead>Content Preview</TableHead>
@@ -182,9 +229,9 @@ export default function NumericalManagementPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredNumericals.map((numerical, index) => (
+                {filteredNumericals.map((numerical) => (
                   <TableRow key={numerical.id}>
-                    <TableCell>{index + 1}</TableCell>
+                    <TableCell>#{numerical.problemCode}</TableCell>
                     <TableCell className="font-medium">{numerical.title}</TableCell>
                     <TableCell>
                       <Badge variant="outline">{numerical.unit}</Badge>

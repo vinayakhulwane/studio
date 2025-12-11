@@ -23,7 +23,6 @@ import {
   History,
   RotateCcw,
   FileDown,
-  Upload,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
@@ -94,18 +93,17 @@ export default function NumericalEditorPage() {
   const [isVersionHistoryOpen, setVersionHistoryOpen] = useState(false);
   const [versions, setVersions] = useState<NumericalProblemVersion[]>([]);
   const [isLoadingVersions, setIsLoadingVersions] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const form = useForm<NumericalProblemFormValues>({
     resolver: zodResolver(NumericalProblemSchema),
-    defaultValues: problemData || { ownerId: user?.id || '', title: '', unit: '', difficulty: 'Medium', language: 'English', protected: false, allowBackNavigation: true, steps: [], givenData: [], status: 'Draft' },
     mode: 'onChange',
   });
   
   useEffect(() => {
+    // This effect now reacts to changes in `problemData`
     if (problemData) {
       form.reset(problemData);
-      form.trigger();
+      form.trigger(); // Trigger validation to update form state
     }
   }, [problemData, form]);
 
@@ -120,7 +118,7 @@ export default function NumericalEditorPage() {
   });
 
   useEffect(() => {
-    if (user === undefined) return;
+    if (user === undefined) return; // Wait for user to be loaded
 
     const problemId = id as string;
 
@@ -133,7 +131,7 @@ export default function NumericalEditorPage() {
             router.push('/admin/numericals');
         }
     } else {
-        if (!user) return; // Wait for user to be loaded
+        if (!user) return;
         setProblemData({
             ownerId: user.id,
             title: '',
@@ -265,47 +263,6 @@ export default function NumericalEditorPage() {
     }
   }
 
-  const handleFileImport = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      try {
-        const content = e.target?.result as string;
-        let json = JSON.parse(content);
-        
-        if (!json.ownerId && user) {
-            json.ownerId = user.id;
-        }
-
-        const validation = NumericalProblemSchema.safeParse(json);
-        if (validation.success) {
-            setProblemData(validation.data);
-            toast({ title: 'Success', description: 'Problem data loaded from file.' });
-        } else {
-          const errorMessages = validation.error.issues.map(issue => `${issue.path.join('.')} - ${issue.message}`).join('\n');
-          toast({
-            variant: 'destructive',
-            title: 'Validation Failed',
-            description: <pre className="mt-2 w-[340px] rounded-md bg-slate-950 p-4"><code className="text-white">{errorMessages}</code></pre>,
-          });
-        }
-      } catch (error) {
-        toast({
-          variant: 'destructive',
-          title: 'Invalid JSON',
-          description: 'The uploaded file could not be parsed.',
-        });
-      } finally {
-        if (fileInputRef.current) {
-          fileInputRef.current.value = '';
-        }
-      }
-    };
-    reader.readAsText(file);
-  };
-  
   const watchedEditorState = form.watch();
 
   if (isLoading || !problemData)
@@ -325,26 +282,9 @@ export default function NumericalEditorPage() {
               <h1 className="font-headline text-3xl font-bold tracking-tighter">
                 {id === 'new'
                   ? 'Create Numerical Problem'
-                  : 'Edit Numerical Problem'}
+                  : `Edit Problem #${problemData.problemCode}`}
               </h1>
               <div className="flex gap-2">
-                <input
-                    type="file"
-                    ref={fileInputRef}
-                    onChange={handleFileImport}
-                    accept=".json"
-                    className="hidden"
-                />
-                {id === 'new' && (
-                    <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => fileInputRef.current?.click()}
-                    >
-                        <Upload className="mr-2 h-4 w-4" />
-                        Import from File
-                    </Button>
-                )}
                 <Button
                   variant="outline"
                   onClick={() => router.push('/admin/numericals')}

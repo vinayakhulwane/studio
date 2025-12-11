@@ -62,6 +62,7 @@ export const GivenDataSchema = z.object({
 
 export const NumericalProblemSchema = z.object({
   id: z.string().optional(), // Optional for creation
+  problemCode: z.number().optional(), // Optional for creation, assigned by server
   title: z.string().min(5, 'Title must be at least 5 characters long.').max(180, 'Title cannot be longer than 180 characters.'),
   unit: z.string().min(1, 'Unit/Chapter is required.'),
   difficulty: z.enum(['Easy', 'Medium', 'Hard']),
@@ -87,5 +88,3 @@ export const NumericalProblemSchema = z.object({
 
 export type NumericalProblemFormValues = z.infer<typeof NumericalProblemSchema>;
 export type NumericalProblemStepFormValues = z.infer<typeof NumericalProblemStepSchema>;
-
-    

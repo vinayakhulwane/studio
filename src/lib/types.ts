@@ -74,6 +74,7 @@ export type NumericalProblemStep = {
 
 export type NumericalProblem = {
   id: string;
+  problemCode: number;
   title: string;
   unit: string;
   difficulty: 'Easy' | 'Medium' | 'Hard';

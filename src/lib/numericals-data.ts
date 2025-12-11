@@ -3,6 +3,7 @@ import type { NumericalProblem, NumericalProblemVersion } from './types';
 export const numericalProblems: NumericalProblem[] = [
   {
     id: 'num-1',
+    problemCode: 1,
     title: 'Simple Lifting Machine',
     unit: 'Mechanics',
     difficulty: 'Easy',
@@ -32,6 +33,7 @@ export const numericalProblems: NumericalProblem[] = [
   },
   {
     id: 'num-2',
+    problemCode: 2,
     title: 'Ohm\'s Law Application',
     unit: 'Electrical',
     difficulty: 'Medium',
