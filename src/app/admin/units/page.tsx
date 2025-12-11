@@ -33,6 +33,7 @@ export default function UnitManagementPage() {
   const { toast } = useToast();
   const [isDialogOpen, setDialogOpen] = useState(false);
   const [editingUnit, setEditingUnit] = useState<Unit | null>(null);
+  const [filters, setFilters] = useState({ classId: '', subjectId: '' });
 
   const form = useForm<z.infer<typeof unitFormSchema>>({
     resolver: zodResolver(unitFormSchema),
@@ -41,7 +42,7 @@ export default function UnitManagementPage() {
 
   const watchedClassId = useWatch({ control: form.control, name: 'classId' });
 
-  const availableSubjects = useMemo(() => {
+  const availableSubjectsForForm = useMemo(() => {
     if (!watchedClassId) return [];
     return subjects.filter(s => s.classId === watchedClassId);
   }, [watchedClassId, subjects]);
@@ -53,11 +54,10 @@ export default function UnitManagementPage() {
   }, [user, router]);
 
   useEffect(() => {
-    // If the available subjects change and the currently selected subject is no longer valid, reset it.
-    if (form.getValues('subjectId') && !availableSubjects.some(s => s.id === form.getValues('subjectId'))) {
+    if (form.getValues('subjectId') && !availableSubjectsForForm.some(s => s.id === form.getValues('subjectId'))) {
         form.setValue('subjectId', '');
     }
-  }, [availableSubjects, form]);
+  }, [availableSubjectsForForm, form]);
 
   if (!user || user.role !== 'admin') {
     return null;
@@ -75,7 +75,7 @@ export default function UnitManagementPage() {
   };
 
   const handleFormSubmit = (values: z.infer<typeof unitFormSchema>) => {
-    const { classId, ...unitData } = values; // Omit classId as it's not part of the Unit type
+    const { classId, ...unitData } = values; 
     if (editingUnit) {
       updateUnit(editingUnit.id, unitData);
       toast({ title: 'Unit Updated', description: `Unit "${values.name}" has been updated.` });
@@ -96,10 +96,32 @@ export default function UnitManagementPage() {
   const getUnitContext = (unit: Unit) => {
       const subject = subjects.find(s => s.id === unit.subjectId);
       if (!subject) return { subjectName: 'Unknown Subject', className: 'Unknown Class' };
-      const
-      cls = classes.find(c => c.id === subject.classId);
+      const cls = classes.find(c => c.id === subject.classId);
       return { subjectName: subject.name, className: cls?.name || 'Unknown Class' };
   }
+
+  const handleFilterChange = (filterName: 'classId' | 'subjectId', value: string) => {
+      const newFilters = { ...filters, [filterName]: value };
+      if (filterName === 'classId') {
+          newFilters.subjectId = '';
+      }
+      setFilters(newFilters);
+  }
+
+  const availableSubjectsForFilter = useMemo(() => {
+      if (!filters.classId) return [];
+      return subjects.filter(s => s.classId === filters.classId);
+  }, [filters.classId, subjects]);
+
+  const filteredUnits = useMemo(() => {
+      return units.filter(unit => {
+          const subject = subjects.find(s => s.id === unit.subjectId);
+          const classMatch = !filters.classId || (subject && subject.classId === filters.classId);
+          const subjectMatch = !filters.subjectId || unit.subjectId === filters.subjectId;
+          return classMatch && subjectMatch;
+      });
+  }, [units, subjects, filters]);
+
 
   return (
     <DashboardLayout>
@@ -130,6 +152,30 @@ export default function UnitManagementPage() {
           <CardHeader>
             <CardTitle>Existing Units</CardTitle>
             <CardDescription>A list of all units on the platform.</CardDescription>
+            <div className="pt-4 flex gap-4">
+                 <Select onValueChange={(value) => handleFilterChange('classId', value === 'all' ? '' : value)} value={filters.classId}>
+                    <SelectTrigger className="w-[240px]">
+                        <SelectValue placeholder="Filter by class..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">All Classes</SelectItem>
+                        {classes.map((cls) => (
+                            <SelectItem key={cls.id} value={cls.id}>{cls.name}</SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+                 <Select onValueChange={(value) => handleFilterChange('subjectId', value === 'all' ? '' : value)} value={filters.subjectId} disabled={!filters.classId}>
+                    <SelectTrigger className="w-[240px]">
+                        <SelectValue placeholder="Filter by subject..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">All Subjects</SelectItem>
+                         {availableSubjectsForFilter.map((sub) => (
+                            <SelectItem key={sub.id} value={sub.id}>{sub.name}</SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            </div>
           </CardHeader>
           <CardContent>
             <Table>
@@ -142,7 +188,7 @@ export default function UnitManagementPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {units.map((unit) => {
+                {filteredUnits.map((unit) => {
                   const { subjectName, className } = getUnitContext(unit);
                   return (
                     <TableRow key={unit.id}>
@@ -172,9 +218,9 @@ export default function UnitManagementPage() {
                 })}
               </TableBody>
             </Table>
-             {units.length === 0 && (
+             {filteredUnits.length === 0 && (
                 <div className="text-center py-10 text-muted-foreground">
-                    No units found. Add a unit to get started.
+                    No units found for the selected filters.
                 </div>
             )}
           </CardContent>
@@ -226,7 +272,7 @@ export default function UnitManagementPage() {
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {availableSubjects.map((sub) => (
+                        {availableSubjectsForForm.map((sub) => (
                           <SelectItem key={sub.id} value={sub.id}>
                             {sub.name}
                           </SelectItem>

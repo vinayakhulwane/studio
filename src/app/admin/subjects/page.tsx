@@ -32,6 +32,8 @@ export default function SubjectManagementPage() {
   const { toast } = useToast();
   const [isDialogOpen, setDialogOpen] = useState(false);
   const [editingSubject, setEditingSubject] = useState<Subject | null>(null);
+  const [classFilter, setClassFilter] = useState('');
+
 
   const form = useForm<z.infer<typeof subjectFormSchema>>({
     resolver: zodResolver(subjectFormSchema),
@@ -83,6 +85,10 @@ export default function SubjectManagementPage() {
     return classes.find(c => c.id === classId)?.name || 'Unknown Class';
   };
 
+  const filteredSubjects = subjects.filter(subject => 
+    !classFilter || subject.classId === classFilter
+  );
+
   return (
     <DashboardLayout>
       <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
@@ -112,6 +118,19 @@ export default function SubjectManagementPage() {
           <CardHeader>
             <CardTitle>Existing Subjects</CardTitle>
             <CardDescription>A list of all subjects on the platform.</CardDescription>
+             <div className="pt-4">
+                <Select onValueChange={(value) => setClassFilter(value === 'all' ? '' : value)}>
+                    <SelectTrigger className="w-[280px]">
+                        <SelectValue placeholder="Filter by class..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">All Classes</SelectItem>
+                        {classes.map((cls) => (
+                            <SelectItem key={cls.id} value={cls.id}>{cls.name}</SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            </div>
           </CardHeader>
           <CardContent>
             <Table>
@@ -123,7 +142,7 @@ export default function SubjectManagementPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {subjects.map((sub) => (
+                {filteredSubjects.map((sub) => (
                   <TableRow key={sub.id}>
                     <TableCell className="font-medium">{sub.name}</TableCell>
                     <TableCell><Badge variant="outline">{getClassName(sub.classId)}</Badge></TableCell>
@@ -149,9 +168,9 @@ export default function SubjectManagementPage() {
                 ))}
               </TableBody>
             </Table>
-             {subjects.length === 0 && (
+             {filteredSubjects.length === 0 && (
                 <div className="text-center py-10 text-muted-foreground">
-                    No subjects found. Add a subject to get started.
+                    No subjects found for the selected filter.
                 </div>
             )}
           </CardContent>
