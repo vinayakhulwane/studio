@@ -29,6 +29,7 @@ export type Lesson = {
   updatedAt: string;
   steps: Step[];
   imageId: string;
+  numericalProblemIds?: string[];
 };
 
 export type LessonResult = {

@@ -1,8 +1,8 @@
 'use client';
 
 import { createContext, useState, useMemo, useEffect } from 'react';
-import type { User, NumericalProblem } from '@/lib/types';
-import { users as initialUsers } from '@/lib/data';
+import type { User, NumericalProblem, Lesson } from '@/lib/types';
+import { users as initialUsers, lessons as initialLessons } from '@/lib/data';
 import { numericalProblems as initialNumericals } from '@/lib/numericals-data';
 
 export type UserContextType = {
@@ -12,40 +12,45 @@ export type UserContextType = {
   addUser: (user: Omit<User, 'id' | 'createdAt' | 'active'>) => void;
   updateUser: (userId: string, updatedUser: Partial<Omit<User, 'id'>>) => void;
   deleteUser: (userId: string) => void;
+  
   numericals: NumericalProblem[];
   addNumerical: (problem: NumericalProblem) => void;
   updateNumerical: (problemId: string, updatedProblem: NumericalProblem) => void;
   deleteNumericalState: (problemId: string) => void;
+
+  lessons: Lesson[];
+  addLesson: (lesson: Lesson) => void;
+  updateLesson: (lessonId: string, updatedLesson: Lesson) => void;
+  deleteLesson: (lessonId: string) => void;
 };
 
 export const UserContext = createContext<UserContextType | undefined>(undefined);
 
 export function UserProvider({ children }: { children: React.ReactNode }) {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
+  
   const [users, setUsers] = useState<User[]>(() => {
-    if (typeof window === 'undefined') {
-        return initialUsers;
-    }
+    if (typeof window === 'undefined') return initialUsers;
     try {
         const storedUsers = localStorage.getItem('availableUsers');
         return storedUsers ? JSON.parse(storedUsers) : initialUsers;
-    } catch (error) {
-        console.error('Could not parse users from localStorage', error);
-        return initialUsers;
-    }
+    } catch (error) { return initialUsers; }
   });
 
   const [numericals, setNumericals] = useState<NumericalProblem[]>(() => {
-    if (typeof window === 'undefined') {
-        return initialNumericals;
-    }
+    if (typeof window === 'undefined') return initialNumericals;
     try {
         const storedNumericals = localStorage.getItem('numericalProblems');
         return storedNumericals ? JSON.parse(storedNumericals) : initialNumericals;
-    } catch (error) {
-        console.error('Could not parse numericals from localStorage', error);
-        return initialNumericals;
-    }
+    } catch (error) { return initialNumericals; }
+  });
+
+  const [lessons, setLessons] = useState<Lesson[]>(() => {
+    if (typeof window === 'undefined') return initialLessons;
+    try {
+        const storedLessons = localStorage.getItem('lessons');
+        return storedLessons ? JSON.parse(storedLessons) : initialLessons;
+    } catch (error) { return initialLessons; }
   });
 
   useEffect(() => {
@@ -67,26 +72,26 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     try {
       localStorage.setItem('availableUsers', JSON.stringify(users));
-    } catch (error) {
-      console.error('Could not persist users to localStorage', error);
-    }
+    } catch (error) { console.error('Could not persist users to localStorage', error); }
   }, [users]);
   
   useEffect(() => {
     try {
       localStorage.setItem('numericalProblems', JSON.stringify(numericals));
-    } catch (error) {
-      console.error('Could not persist numericals to localStorage', error);
-    }
+    } catch (error) { console.error('Could not persist numericals to localStorage', error); }
   }, [numericals]);
-
+  
+  useEffect(() => {
+    try {
+      localStorage.setItem('lessons', JSON.stringify(lessons));
+    } catch (error) { console.error('Could not persist lessons to localStorage', error); }
+  }, [lessons]);
 
   const setUserAndPersist = (user: User | null) => {
     if (user && (user.role === 'admin' || user.role === 'superadmin') && !user.permissions) {
         user.permissions = ['lesson_editor'];
     }
     setCurrentUser(user);
-
     if (user) {
       localStorage.setItem('currentUser', JSON.stringify(user));
     } else {
@@ -95,29 +100,21 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   };
 
   const addUser = (user: Omit<User, 'id' | 'createdAt' | 'active'>) => {
-    const newUser: User = {
-      id: `user-${Date.now()}`,
-      createdAt: new Date().toISOString(),
-      active: true,
-      ...user,
-    };
+    const newUser: User = { id: `user-${Date.now()}`, createdAt: new Date().toISOString(), active: true, ...user };
     if ((newUser.role === 'admin' || newUser.role === 'superadmin')) {
       newUser.permissions = ['lesson_editor'];
     }
-    setUsers((prevUsers) => [...prevUsers, newUser]);
+    setUsers((prev) => [...prev, newUser]);
   };
 
   const updateUser = (userId: string, updatedUserData: Partial<Omit<User, 'id'>>) => {
-    setUsers((prevUsers) =>
-      prevUsers.map((user) => {
+    setUsers((prev) => prev.map((user) => {
         if (user.id === userId) {
           const updatedUser = { ...user, ...updatedUserData };
           if ((updatedUser.role === 'admin' || updatedUser.role === 'superadmin') && !updatedUser.permissions) {
             updatedUser.permissions = ['lesson_editor'];
           }
-          if (currentUser?.id === userId) {
-            setUserAndPersist(updatedUser);
-          }
+          if (currentUser?.id === userId) setUserAndPersist(updatedUser);
           return updatedUser;
         }
         return user;
@@ -126,24 +123,17 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   };
   
   const deleteUser = (userId: string) => {
-    setUsers((prevUsers) => prevUsers.filter((user) => user.id !== userId));
-     if (currentUser?.id === userId) {
-      setUserAndPersist(null);
-    }
+    setUsers((prev) => prev.filter((user) => user.id !== userId));
+     if (currentUser?.id === userId) setUserAndPersist(null);
   };
 
-  const addNumerical = (problem: NumericalProblem) => {
-    setNumericals(prev => [problem, ...prev]);
-  };
+  const addNumerical = (problem: NumericalProblem) => setNumericals(prev => [problem, ...prev]);
+  const updateNumerical = (problemId: string, updatedProblem: NumericalProblem) => setNumericals(prev => prev.map(p => p.id === problemId ? updatedProblem : p));
+  const deleteNumericalState = (problemId: string) => setNumericals(prev => prev.filter(p => p.id !== problemId));
 
-  const updateNumerical = (problemId: string, updatedProblem: NumericalProblem) => {
-    setNumericals(prev => prev.map(p => p.id === problemId ? updatedProblem : p));
-  };
-  
-  const deleteNumericalState = (problemId: string) => {
-      setNumericals(prev => prev.filter(p => p.id !== problemId));
-  };
-
+  const addLesson = (lesson: Lesson) => setLessons(prev => [lesson, ...prev]);
+  const updateLesson = (lessonId: string, updatedLesson: Lesson) => setLessons(prev => prev.map(l => l.id === lessonId ? updatedLesson : l));
+  const deleteLesson = (lessonId: string) => setLessons(prev => prev.filter(l => l.id !== lessonId));
 
   const contextValue = useMemo(() => ({
     user: currentUser,
@@ -156,7 +146,11 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     addNumerical,
     updateNumerical,
     deleteNumericalState,
-  }), [currentUser, users, numericals]);
+    lessons,
+    addLesson,
+    updateLesson,
+    deleteLesson,
+  }), [currentUser, users, numericals, lessons]);
 
   return (
     <UserContext.Provider value={contextValue}>

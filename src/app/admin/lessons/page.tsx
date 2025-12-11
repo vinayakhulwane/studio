@@ -39,7 +39,6 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import type { Lesson } from '@/lib/types';
-import { lessons as initialLessons } from '@/lib/data';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import {
   Dialog,
@@ -68,13 +67,10 @@ const lessonFormSchema = z.object({
 });
 
 export default function LessonManagementPage() {
-  const { user } = useUser();
+  const { user, lessons, addLesson, deleteLesson } = useUser();
   const router = useRouter();
   const { toast } = useToast();
-  const [lessons, setLessons] = useState<Lesson[]>(initialLessons);
   const [isCreateDialogOpen, setCreateDialogOpen] = useState(false);
-  const [isEditDialogOpen, setEditDialogOpen] = useState(false);
-  const [selectedLesson, setSelectedLesson] = useState<Lesson | null>(null);
 
   const form = useForm<z.infer<typeof lessonFormSchema>>({
     resolver: zodResolver(lessonFormSchema),
@@ -107,9 +103,10 @@ export default function LessonManagementPage() {
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       steps: [],
+      numericalProblemIds: [],
       imageId: `lesson-img-${(lessons.length % 4) + 1}`, // Cycle through placeholder images
     };
-    setLessons((prev) => [...prev, newLesson]);
+    addLesson(newLesson);
     toast({
       title: 'Lesson Created',
       description: `Lesson "${values.title}" has been created.`,
@@ -117,40 +114,13 @@ export default function LessonManagementPage() {
     form.reset({ title: '', topic: '' });
     setCreateDialogOpen(false);
   };
-
-  const handleEditLesson = (values: z.infer<typeof lessonFormSchema>) => {
-    if (!selectedLesson) return;
-    const updatedLesson = {
-      ...selectedLesson,
-      ...values,
-      updatedAt: new Date().toISOString(),
-    };
-    setLessons((prev) =>
-      prev.map((l) => (l.id === selectedLesson.id ? updatedLesson : l))
-    );
-    toast({
-      title: 'Lesson Updated',
-      description: `Lesson "${values.title}" has been updated.`,
-    });
-    setEditDialogOpen(false);
-    setSelectedLesson(null);
-  };
-
+  
   const handleDeleteLesson = (lessonId: string) => {
-    setLessons((prev) => prev.filter((l) => l.id !== lessonId));
+    deleteLesson(lessonId);
     toast({
       title: 'Lesson Deleted',
       description: 'The lesson has been successfully deleted.',
     });
-  };
-
-  const openEditDialog = (lesson: Lesson) => {
-    setSelectedLesson(lesson);
-    form.reset({
-      title: lesson.title,
-      topic: lesson.topic,
-    });
-    setEditDialogOpen(true);
   };
 
   return (
@@ -231,6 +201,7 @@ export default function LessonManagementPage() {
                   <TableHead className="w-[100px]">Image</TableHead>
                   <TableHead>Title</TableHead>
                   <TableHead>Topic</TableHead>
+                  <TableHead># Problems</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
@@ -256,12 +227,15 @@ export default function LessonManagementPage() {
                         <Badge variant="outline">{lesson.topic}</Badge>
                       </TableCell>
                       <TableCell>
+                        <Badge variant="secondary">{lesson.numericalProblemIds?.length || 0}</Badge>
+                      </TableCell>
+                      <TableCell>
                         <Badge variant={lesson.published ? 'default' : 'secondary'}>
                           {lesson.published ? 'Published' : 'Draft'}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right space-x-2">
-                        <Button variant="outline" size="sm" onClick={() => openEditDialog(lesson)}>
+                        <Button variant="outline" size="sm" onClick={() => router.push(`/admin/lessons/${lesson.id}`)}>
                           Edit
                         </Button>
                         <AlertDialog>
@@ -293,52 +267,6 @@ export default function LessonManagementPage() {
             </Table>
           </CardContent>
         </Card>
-
-        {selectedLesson && (
-          <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Edit Lesson: {selectedLesson.title}</DialogTitle>
-                <DialogDescription>
-                  Update the lesson details below.
-                </DialogDescription>
-              </DialogHeader>
-              <Form {...form}>
-                <form onSubmit={form.handleSubmit(handleEditLesson)} className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="title"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Lesson Title</FormLabel>
-                        <FormControl>
-                          <Input {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="topic"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Topic</FormLabel>
-                        <FormControl>
-                          <Input {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <DialogFooter>
-                    <Button type="submit">Save Changes</Button>
-                  </DialogFooter>
-                </form>
-              </Form>
-            </DialogContent>
-          </Dialog>
-        )}
       </main>
     </DashboardLayout>
   );
