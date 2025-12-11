@@ -48,10 +48,10 @@ import {
 import { deleteNumerical, importNumerical } from './actions';
 
 export default function NumericalManagementPage() {
-  const { user, numericals, addNumerical, deleteNumericalState } = useUser();
+  const { user, numericals, addNumerical, deleteNumericalState, units } = useUser();
   const router = useRouter();
   const { toast } = useToast();
-  const [filters, setFilters] = useState({ unit: '', content: '' });
+  const [filters, setFilters] = useState({ unitId: '', content: '' });
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -103,7 +103,7 @@ export default function NumericalManagementPage() {
     }
   };
 
-  const handleFilterChange = (filterName: 'unit' | 'content', value: string) => {
+  const handleFilterChange = (filterName: 'unitId' | 'content', value: string) => {
     setFilters(prev => ({ ...prev, [filterName]: value }));
   };
   
@@ -146,12 +146,14 @@ export default function NumericalManagementPage() {
 
 
   const filteredNumericals = numericals.filter(n => {
-    const unitMatch = filters.unit ? n.unit.toLowerCase().includes(filters.unit.toLowerCase()) : true;
+    const unitMatch = filters.unitId ? n.unitId === filters.unitId : true;
     const contentMatch = filters.content ? (n.title.toLowerCase().includes(filters.content.toLowerCase()) || n.steps.some(s => s.question.toLowerCase().includes(filters.content.toLowerCase()))) : true;
     return unitMatch && contentMatch;
   });
 
-  const allUnits = [...new Set(numericals.map(n => n.unit))];
+  const getUnitName = (unitId: string) => {
+    return units.find(u => u.id === unitId)?.name || 'Unknown';
+  }
 
   return (
     <DashboardLayout>
@@ -198,13 +200,13 @@ export default function NumericalManagementPage() {
                    onChange={(e) => handleFilterChange('content', e.target.value)}
                   />
               </div>
-              <Select onValueChange={(value) => handleFilterChange('unit', value === 'all' ? '' : value)}>
+              <Select onValueChange={(value) => handleFilterChange('unitId', value === 'all' ? '' : value)}>
                 <SelectTrigger className="w-full md:w-[180px]">
                   <SelectValue placeholder="Filter by Unit" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Units</SelectItem>
-                  {allUnits.map(unit => <SelectItem key={unit} value={unit}>{unit}</SelectItem>)}
+                  {units.map(unit => <SelectItem key={unit.id} value={unit.id}>{unit.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
@@ -227,7 +229,7 @@ export default function NumericalManagementPage() {
                     <TableCell>#{numerical.problemCode}</TableCell>
                     <TableCell className="font-medium">{numerical.title}</TableCell>
                     <TableCell>
-                      <Badge variant="outline">{numerical.unit}</Badge>
+                      <Badge variant="outline">{getUnitName(numerical.unitId)}</Badge>
                     </TableCell>
                     <TableCell className="max-w-[300px] truncate">
                       {numerical.steps[0]?.question || 'No content'}

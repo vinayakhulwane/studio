@@ -12,13 +12,13 @@ type LivePreviewPanelProps = {
 };
 
 export default function LivePreviewPanel({ editorState }: LivePreviewPanelProps) {
-  const { title, unit, givenData, steps } = editorState;
+  const { title, givenData, steps } = editorState;
 
   const PrintableContent = () => (
     <>
         <header className="mb-8">
             <h1 className="font-headline text-3xl font-bold">{title || 'Problem Title'}</h1>
-            <p className="text-lg text-muted-foreground">{unit || 'Unit Name'}</p>
+            
         </header>
 
         {givenData && givenData.length > 0 && (
@@ -92,9 +92,6 @@ export default function LivePreviewPanel({ editorState }: LivePreviewPanelProps)
             <h3 className="font-headline text-xl font-bold">
               {title || 'Problem Title'}
             </h3>
-            <p className="text-sm text-muted-foreground mb-4">
-              {unit || 'Unit Name'}
-            </p>
             
             {givenData && givenData.length > 0 && (
                 <>

@@ -78,7 +78,6 @@ export type NumericalProblem = {
   id: string;
   problemCode: number;
   title: string;
-  unit: string;
   difficulty: 'Easy' | 'Medium' | 'Hard';
   language: 'English' | 'Hindi' | 'Both';
   protected: boolean;
@@ -89,6 +88,9 @@ export type NumericalProblem = {
   status: 'Draft' | 'Published' | 'Protected';
   steps: NumericalProblemStep[];
   givenData: GivenData[];
+  classId: string;
+  subjectId: string;
+  unitId: string;
 };
 
 export type NumericalProblemVersion = {

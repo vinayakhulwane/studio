@@ -1,9 +1,9 @@
 
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { useForm, useFieldArray } from 'react-hook-form';
+import { useForm, useFieldArray, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
@@ -80,7 +80,7 @@ const StepCard = dynamic(() => import('@/components/numericals/step-card'), { ss
 
 
 export default function NumericalEditorPage() {
-  const { user, numericals, updateNumerical: updateNumericalInContext, addNumerical } = useUser();
+  const { user, numericals, updateNumerical: updateNumericalInContext, addNumerical, classes, subjects, units } = useUser();
   const router = useRouter();
   const params = useParams();
   const { toast } = useToast();
@@ -97,6 +97,30 @@ export default function NumericalEditorPage() {
     resolver: zodResolver(NumericalProblemSchema),
     mode: 'onChange',
   });
+
+  const watchedClassId = useWatch({ control: form.control, name: 'classId' });
+  const watchedSubjectId = useWatch({ control: form.control, name: 'subjectId' });
+
+  const availableSubjects = useMemo(() => {
+    if (!watchedClassId) return [];
+    return subjects.filter(s => s.classId === watchedClassId);
+  }, [watchedClassId, subjects]);
+
+  const availableUnits = useMemo(() => {
+    if (!watchedSubjectId) return [];
+    return units.filter(u => u.subjectId === watchedSubjectId);
+  }, [watchedSubjectId, units]);
+
+  useEffect(() => {
+    const { subjectId, unitId } = form.getValues();
+    if (subjectId && !availableSubjects.some(s => s.id === subjectId)) {
+        form.setValue('subjectId', '', { shouldValidate: true });
+        form.setValue('unitId', '', { shouldValidate: true });
+    }
+    if (unitId && !availableUnits.some(u => u.id === unitId)) {
+        form.setValue('unitId', '', { shouldValidate: true });
+    }
+  }, [availableSubjects, availableUnits, form]);
   
   useEffect(() => {
     if (problemData) {
@@ -125,7 +149,9 @@ export default function NumericalEditorPage() {
         setProblemData({
             ownerId: user.id,
             title: '',
-            unit: '',
+            classId: '',
+            subjectId: '',
+            unitId: '',
             difficulty: 'Medium',
             language: 'English',
             protected: false,
@@ -327,20 +353,67 @@ export default function NumericalEditorPage() {
                         )}
                       />
                     </div>
-                    <div>
-                       <FormField
-                        control={form.control}
-                        name="unit"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Unit / Chapter</FormLabel>
-                            <FormControl>
-                              <Input placeholder="e.g., Mechanics" {...field} value={field.value || ''} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
+                     <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <FormField
+                            control={form.control}
+                            name="classId"
+                            render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Class</FormLabel>
+                                <Select onValueChange={field.onChange} value={field.value}>
+                                <FormControl>
+                                    <SelectTrigger>
+                                    <SelectValue placeholder="Select a class" />
+                                    </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                    {classes.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                                </SelectContent>
+                                </Select>
+                                <FormMessage />
+                            </FormItem>
+                            )}
+                        />
+                        <FormField
+                            control={form.control}
+                            name="subjectId"
+                            render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Subject</FormLabel>
+                                <Select onValueChange={field.onChange} value={field.value} disabled={!watchedClassId || availableSubjects.length === 0}>
+                                <FormControl>
+                                    <SelectTrigger>
+                                    <SelectValue placeholder="Select a subject" />
+                                    </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                    {availableSubjects.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
+                                </SelectContent>
+                                </Select>
+                                <FormMessage />
+                            </FormItem>
+                            )}
+                        />
+                        <FormField
+                            control={form.control}
+                            name="unitId"
+                            render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Unit</FormLabel>
+                                <Select onValueChange={field.onChange} value={field.value} disabled={!watchedSubjectId || availableUnits.length === 0}>
+                                <FormControl>
+                                    <SelectTrigger>
+                                    <SelectValue placeholder="Select a unit" />
+                                    </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                    {availableUnits.map(u => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}
+                                </SelectContent>
+                                </Select>
+                                <FormMessage />
+                            </FormItem>
+                            )}
+                        />
                     </div>
                     <div>
                        <FormField

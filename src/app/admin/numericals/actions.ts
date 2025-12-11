@@ -9,7 +9,7 @@ import type { NumericalProblem, NumericalProblemVersion, User } from '@/lib/type
 import { users } from '@/lib/data'; // Assuming users are here to check roles
 
 // This is a simplified permission check. A real app would use a more robust system.
-const checkPermissions = (userId: string, action: 'create' | 'update' | 'delete' | 'import', problem?: NumericalProblem) => {
+const checkPermissions = (userId: string, action: 'create' | 'update' | 'delete' | 'import', problem?: Partial<NumericalProblem>) => {
     const user = users.find(u => u.id === userId);
     if (!user) throw new Error('User not found.');
 
@@ -131,22 +131,19 @@ export async function createNumerical(problemData: Omit<NumericalProblem, 'id' |
   }
 }
 
-export async function updateNumerical(problemId: string, updatedData: NumericalProblem, userId: string) {
+export async function updateNumerical(problemId: string, updatedData: NumericalProblemFormValues, userId: string) {
   try {
     // In a real app, you'd fetch the existing problem from the DB
-    // const existingProblem = await db.findProblem(problemId);
-    // For now, we just use the passed data as if it were the existing one.
-    checkPermissions(userId, 'update', updatedData);
+    const existingProblem = numericalProblems.find(p => p.id === problemId);
+    checkPermissions(userId, 'update', existingProblem);
     
     const user = users.find(u => u.id === userId);
-    if (updatedData.protected && !updatedData.protected && user?.role !== 'superadmin') {
-        throw new Error('Only superadmins can mark a problem as protected.');
-    }
-    if (!updatedData.protected && updatedData.protected && user?.role !== 'superadmin') {
-        throw new Error('Only superadmins can unprotect a problem.');
+     if (updatedData.protected && existingProblem?.protected !== updatedData.protected && user?.role !== 'superadmin') {
+      throw new Error('Only superadmins can change the protected status of a problem.');
     }
     
     const updatedProblem = {
+      ...existingProblem,
       ...updatedData,
       updatedAt: new Date().toISOString(),
     };
