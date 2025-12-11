@@ -106,6 +106,7 @@ export default function NumericalEditorPage() {
   }, [problemData, form]);
   
   useEffect(() => {
+    // Wait until user is loaded
     if (user === undefined) return;
 
     const problemId = id as string;
@@ -119,6 +120,7 @@ export default function NumericalEditorPage() {
             router.push('/admin/numericals');
         }
     } else {
+        // If user is not loaded yet, don't create a new problem
         if (!user) return;
         setProblemData({
             ownerId: user.id,
@@ -684,3 +686,5 @@ export default function NumericalEditorPage() {
     </DndProvider>
   );
 }
+
+    
