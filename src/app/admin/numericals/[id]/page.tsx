@@ -33,7 +33,7 @@ import type {
   NumericalProblemVersion,
 } from '@/lib/types';
 import { NumericalProblemSchema, type NumericalProblemFormValues } from '@/lib/validators';
-import { createNumerical, updateNumerical, getProblemVersions } from '../actions';
+import { updateNumerical, getProblemVersions } from '../actions';
 
 import DashboardLayout from '@/components/dashboard/dashboard-layout';
 import { Button } from '@/components/ui/button';
@@ -123,13 +123,6 @@ export default function NumericalEditorPage() {
   }, [availableSubjects, availableUnits, form]);
   
   useEffect(() => {
-    if (problemData) {
-      form.reset(problemData);
-      form.trigger();
-    }
-  }, [problemData, form]);
-  
-  useEffect(() => {
     // Wait until user is loaded
     if (user === undefined) return;
 
@@ -164,6 +157,13 @@ export default function NumericalEditorPage() {
     setIsLoading(false);
   }, [id, user, router, toast, numericals]);
 
+  useEffect(() => {
+    if (problemData) {
+      form.reset(problemData);
+      form.trigger();
+    }
+  }, [problemData, form]);
+
 
   const { fields: givenDataFields, append: appendGivenData, remove: removeGivenData, move: moveGivenData } = useFieldArray({
     control: form.control,
@@ -180,38 +180,48 @@ export default function NumericalEditorPage() {
     if (!user) return;
     setIsSaving(true);
     
-    const problemToSave = {
+    const problemToSave: NumericalProblemFormValues = {
         ...values,
         status: publish ? 'Published' : values.status,
     };
     
-    let result;
-    if (id === 'new') {
-        result = await createNumerical(problemToSave, user.id, numericals);
-    } else {
-        result = await updateNumerical(id as string, problemToSave, user.id);
-    }
-
-    setIsSaving(false);
-    
-    if (result.success && result.problem) {
-        toast({
-            title: publish ? 'Problem Published' : 'Draft Saved',
-            description: `The problem "${result.problem.title}" has been saved.`,
-        });
+    try {
         if (id === 'new') {
-            addNumerical(result.problem);
-            router.push(`/admin/numericals/${result.problem.id}`);
+            const nextProblemCode = (Math.max(0, ...numericals.map(p => p.problemCode || 0))) + 1;
+            const newProblem: NumericalProblem = {
+                ...(problemToSave as Omit<NumericalProblem, 'id' | 'problemCode' | 'createdAt' | 'updatedAt'>),
+                id: `num-${Date.now()}`,
+                problemCode: nextProblemCode,
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+            };
+            addNumerical(newProblem);
+            toast({
+                title: publish ? 'Problem Published' : 'Draft Saved',
+                description: `The problem "${newProblem.title}" has been created.`,
+            });
+            router.push(`/admin/numericals/${newProblem.id}`);
         } else {
-            updateNumericalInContext(result.problem.id, result.problem);
-            setProblemData(result.problem);
+            const result = await updateNumerical(id as string, problemToSave, user.id, numericals);
+            if (result.success && result.problem) {
+                updateNumericalInContext(result.problem.id, result.problem);
+                setProblemData(result.problem);
+                toast({
+                    title: publish ? 'Problem Published' : 'Draft Saved',
+                    description: `The problem "${result.problem.title}" has been updated.`,
+                });
+            } else {
+                throw new Error(result.errors ? JSON.stringify(result.errors) : 'An unknown error occurred.');
+            }
         }
-    } else {
-         toast({
+    } catch (error: any) {
+        toast({
             variant: 'destructive',
             title: 'Save Failed',
-            description: result.errors ? JSON.stringify(result.errors) : 'An unknown error occurred.',
+            description: error.message,
         });
+    } finally {
+        setIsSaving(false);
     }
   };
 
@@ -759,5 +769,3 @@ export default function NumericalEditorPage() {
     </DndProvider>
   );
 }
-
-    

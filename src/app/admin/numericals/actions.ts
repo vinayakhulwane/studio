@@ -4,9 +4,10 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { NumericalProblemSchema } from '@/lib/validators';
-import { numericalProblems, numericalProblemVersions } from '@/lib/numericals-data';
+import { numericalProblems as fallbackNumericalProblems, numericalProblemVersions } from '@/lib/numericals-data';
 import type { NumericalProblem, NumericalProblemVersion, User } from '@/lib/types';
 import { users } from '@/lib/data'; // Assuming users are here to check roles
+import { NumericalProblemFormValues } from '@/lib/validators';
 
 // This is a simplified permission check. A real app would use a more robust system.
 const checkPermissions = (userId: string, action: 'create' | 'update' | 'delete' | 'import', problem?: Partial<NumericalProblem>) => {
@@ -94,47 +95,14 @@ export async function importNumerical(jsonContent: string, userId: string, curre
 }
 
 
-export async function createNumerical(problemData: Omit<NumericalProblem, 'id' | 'problemCode' | 'createdAt' | 'updatedAt'>, userId: string, currentProblems: NumericalProblem[]) {
+export async function updateNumerical(problemId: string, updatedData: NumericalProblemFormValues, userId: string, allProblems: NumericalProblem[]) {
   try {
-    checkPermissions(userId, 'create');
-    
-    const validation = NumericalProblemSchema.safeParse(problemData);
-    
-    if (!validation.success) {
-      console.error("Validation failed:", validation.error.flatten());
-      return { success: false, errors: validation.error.flatten() };
-    }
-    
-    const user = users.find(u => u.id === userId);
-    if (validation.data.protected && user?.role !== 'superadmin') {
-        throw new Error('Only superadmins can create protected problems.');
+    // Use the live problem list passed from the client
+    const existingProblem = allProblems.find(p => p.id === problemId);
+    if (!existingProblem) {
+       throw new Error(`Problem with ID ${problemId} not found in the provided list.`);
     }
 
-    const nextProblemCode = (Math.max(0, ...currentProblems.map(p => p.problemCode || 0))) + 1;
-    
-    const newProblem: NumericalProblem = {
-        ...validation.data,
-        id: `num-${Date.now()}`,
-        problemCode: nextProblemCode,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-    };
-
-    // In a real app, you would save `newProblem` to the database here.
-    // createVersion(newProblem, userId, 'Initial creation.');
-
-    revalidatePath('/admin/numericals');
-    return { success: true, problem: newProblem };
-
-  } catch (error: any) {
-    return { success: false, errors: { form: [error.message] } };
-  }
-}
-
-export async function updateNumerical(problemId: string, updatedData: NumericalProblemFormValues, userId: string) {
-  try {
-    // In a real app, you'd fetch the existing problem from the DB
-    const existingProblem = numericalProblems.find(p => p.id === problemId);
     checkPermissions(userId, 'update', existingProblem);
     
     const user = users.find(u => u.id === userId);
