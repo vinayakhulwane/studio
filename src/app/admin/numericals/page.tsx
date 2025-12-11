@@ -27,7 +27,6 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import type { NumericalProblem } from '@/lib/types';
-import { numericalProblems as initialNumericals } from '@/lib/numericals-data';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -49,10 +48,9 @@ import {
 import { deleteNumerical, importNumerical } from './actions';
 
 export default function NumericalManagementPage() {
-  const { user } = useUser();
+  const { user, numericals, addNumerical, deleteNumericalState } = useUser();
   const router = useRouter();
   const { toast } = useToast();
-  const [numericals, setNumericals] = useState<NumericalProblem[]>(initialNumericals);
   const [filters, setFilters] = useState({ unit: '', content: '' });
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -61,11 +59,6 @@ export default function NumericalManagementPage() {
       router.push('/');
     }
   }, [user, router]);
-  
-  // Re-sync with mock data in case of updates from editor
-  useEffect(() => {
-    setNumericals(initialNumericals);
-  }, []);
 
   if (!user || !user.permissions?.includes('lesson_editor')) {
     return null;
@@ -96,7 +89,7 @@ export default function NumericalManagementPage() {
 
     const result = await deleteNumerical(numericalId);
     if (result.success) {
-        setNumericals((prev) => prev.filter((n) => n.id !== numericalId));
+        deleteNumericalState(numericalId);
         toast({
           title: 'Numerical Deleted',
           description: 'The numerical problem has been successfully deleted.',
@@ -122,10 +115,10 @@ export default function NumericalManagementPage() {
     reader.onload = async (e) => {
       try {
         const content = e.target?.result as string;
-        const result = await importNumerical(content, user.id);
+        const result = await importNumerical(content, user.id, numericals);
         
         if (result.success && result.problem) {
-            setNumericals(prev => [result.problem as NumericalProblem, ...prev]);
+            addNumerical(result.problem);
             toast({ title: 'Success', description: 'Problem imported successfully.' });
         } else {
            const errorMessages = result.errors ? JSON.stringify(result.errors, null, 2) : 'An unknown error occurred.';

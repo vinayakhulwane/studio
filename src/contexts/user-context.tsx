@@ -1,8 +1,9 @@
 'use client';
 
 import { createContext, useState, useMemo, useEffect } from 'react';
-import type { User } from '@/lib/types';
+import type { User, NumericalProblem } from '@/lib/types';
 import { users as initialUsers } from '@/lib/data';
+import { numericalProblems as initialNumericals } from '@/lib/numericals-data';
 
 export type UserContextType = {
   user: User | null;
@@ -11,6 +12,10 @@ export type UserContextType = {
   addUser: (user: Omit<User, 'id' | 'createdAt' | 'active'>) => void;
   updateUser: (userId: string, updatedUser: Partial<Omit<User, 'id'>>) => void;
   deleteUser: (userId: string) => void;
+  numericals: NumericalProblem[];
+  addNumerical: (problem: NumericalProblem) => void;
+  updateNumerical: (problemId: string, updatedProblem: NumericalProblem) => void;
+  deleteNumericalState: (problemId: string) => void;
 };
 
 export const UserContext = createContext<UserContextType | undefined>(undefined);
@@ -18,7 +23,6 @@ export const UserContext = createContext<UserContextType | undefined>(undefined)
 export function UserProvider({ children }: { children: React.ReactNode }) {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [users, setUsers] = useState<User[]>(() => {
-    // Lazy initialization of users state
     if (typeof window === 'undefined') {
         return initialUsers;
     }
@@ -28,6 +32,19 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     } catch (error) {
         console.error('Could not parse users from localStorage', error);
         return initialUsers;
+    }
+  });
+
+  const [numericals, setNumericals] = useState<NumericalProblem[]>(() => {
+    if (typeof window === 'undefined') {
+        return initialNumericals;
+    }
+    try {
+        const storedNumericals = localStorage.getItem('numericalProblems');
+        return storedNumericals ? JSON.parse(storedNumericals) : initialNumericals;
+    } catch (error) {
+        console.error('Could not parse numericals from localStorage', error);
+        return initialNumericals;
     }
   });
 
@@ -54,6 +71,15 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
       console.error('Could not persist users to localStorage', error);
     }
   }, [users]);
+  
+  useEffect(() => {
+    try {
+      localStorage.setItem('numericalProblems', JSON.stringify(numericals));
+    } catch (error) {
+      console.error('Could not persist numericals to localStorage', error);
+    }
+  }, [numericals]);
+
 
   const setUserAndPersist = (user: User | null) => {
     if (user && (user.role === 'admin' || user.role === 'superadmin') && !user.permissions) {
@@ -106,6 +132,19 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const addNumerical = (problem: NumericalProblem) => {
+    setNumericals(prev => [problem, ...prev]);
+  };
+
+  const updateNumerical = (problemId: string, updatedProblem: NumericalProblem) => {
+    setNumericals(prev => prev.map(p => p.id === problemId ? updatedProblem : p));
+  };
+  
+  const deleteNumericalState = (problemId: string) => {
+      setNumericals(prev => prev.filter(p => p.id !== problemId));
+  };
+
+
   const contextValue = useMemo(() => ({
     user: currentUser,
     setUser: setUserAndPersist,
@@ -113,7 +152,11 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     addUser,
     updateUser,
     deleteUser,
-  }), [currentUser, users]);
+    numericals,
+    addNumerical,
+    updateNumerical,
+    deleteNumericalState,
+  }), [currentUser, users, numericals]);
 
   return (
     <UserContext.Provider value={contextValue}>

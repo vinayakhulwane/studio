@@ -26,7 +26,6 @@ import {
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
-import { numericalProblems } from '@/lib/numericals-data';
 import type {
   NumericalProblem,
   NumericalProblemStep,
@@ -81,7 +80,7 @@ const StepCard = dynamic(() => import('@/components/numericals/step-card'), { ss
 
 
 export default function NumericalEditorPage() {
-  const { user } = useUser();
+  const { user, numericals, updateNumerical: updateNumericalInContext, addNumerical } = useUser();
   const router = useRouter();
   const params = useParams();
   const { toast } = useToast();
@@ -100,32 +99,21 @@ export default function NumericalEditorPage() {
   });
   
   useEffect(() => {
-    // This effect now reacts to changes in `problemData`
     if (problemData) {
       form.reset(problemData);
-      form.trigger(); // Trigger validation to update form state
+      form.trigger();
     }
   }, [problemData, form]);
-
-  const { fields: givenDataFields, append: appendGivenData, remove: removeGivenData, move: moveGivenData } = useFieldArray({
-    control: form.control,
-    name: 'givenData',
-  });
-
-  const { fields: stepsFields, append: appendStep, remove: removeStep, move: moveStep, insert: insertStep } = useFieldArray({
-      control: form.control,
-      name: 'steps',
-  });
-
+  
   useEffect(() => {
-    if (user === undefined) return; // Wait for user to be loaded
+    if (user === undefined) return;
 
     const problemId = id as string;
 
     if (problemId !== 'new') {
-        const existingProblem = numericalProblems.find((p) => p.id === problemId);
+        const existingProblem = numericals.find((p) => p.id === problemId);
         if (existingProblem) {
-            setProblemData(existingProblem as NumericalProblemFormValues);
+            setProblemData(existingProblem);
         } else {
             toast({ variant: 'destructive', title: 'Error', description: 'Problem not found.' });
             router.push('/admin/numericals');
@@ -146,10 +134,22 @@ export default function NumericalEditorPage() {
         });
     }
     setIsLoading(false);
-  }, [id, user, router, toast]);
+  }, [id, user, router, toast, numericals]);
+
+
+  const { fields: givenDataFields, append: appendGivenData, remove: removeGivenData, move: moveGivenData } = useFieldArray({
+    control: form.control,
+    name: 'givenData',
+  });
+
+  const { fields: stepsFields, append: appendStep, remove: removeStep, move: moveStep, insert: insertStep } = useFieldArray({
+      control: form.control,
+      name: 'steps',
+  });
 
 
   const handleSave = async (values: NumericalProblemFormValues, publish = false) => {
+    if (!user) return;
     setIsSaving(true);
     
     const problemToSave = {
@@ -157,14 +157,11 @@ export default function NumericalEditorPage() {
         status: publish ? 'Published' : values.status,
     };
     
-    const formData = new FormData();
-    formData.append('problemData', JSON.stringify(problemToSave));
-    
     let result;
     if (id === 'new') {
-        result = await createNumerical(formData);
+        result = await createNumerical(problemToSave, user.id, numericals);
     } else {
-        result = await updateNumerical(id as string, formData);
+        result = await updateNumerical(id as string, problemToSave, user.id);
     }
 
     setIsSaving(false);
@@ -175,15 +172,17 @@ export default function NumericalEditorPage() {
             description: `The problem "${result.problem.title}" has been saved.`,
         });
         if (id === 'new') {
+            addNumerical(result.problem);
             router.push(`/admin/numericals/${result.problem.id}`);
         } else {
-            setProblemData(result.problem as NumericalProblemFormValues);
+            updateNumericalInContext(result.problem.id, result.problem);
+            setProblemData(result.problem);
         }
     } else {
          toast({
             variant: 'destructive',
             title: 'Save Failed',
-            description: result.errors ? JSON.stringify(result.errors.form) : 'An unknown error occurred.',
+            description: result.errors ? JSON.stringify(result.errors) : 'An unknown error occurred.',
         });
     }
   };
@@ -685,5 +684,3 @@ export default function NumericalEditorPage() {
     </DndProvider>
   );
 }
-
-    

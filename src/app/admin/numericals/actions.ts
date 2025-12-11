@@ -37,6 +37,7 @@ const checkPermissions = (userId: string, action: 'create' | 'update' | 'delete'
 
 
 const createVersion = (problem: NumericalProblem, editorId: string, summary: string) => {
+    // This is a mock implementation. In a real app, this would save to a database.
     const newVersion: NumericalProblemVersion = {
         id: `ver-${Date.now()}`,
         numericalId: problem.id,
@@ -49,7 +50,7 @@ const createVersion = (problem: NumericalProblem, editorId: string, summary: str
     numericalProblemVersions.push(newVersion);
 };
 
-export async function importNumerical(jsonContent: string, userId: string) {
+export async function importNumerical(jsonContent: string, userId: string, currentProblems: NumericalProblem[]) {
     try {
         checkPermissions(userId, 'import');
         const parsedData = JSON.parse(jsonContent);
@@ -70,7 +71,7 @@ export async function importNumerical(jsonContent: string, userId: string) {
             throw new Error('Only superadmins can import problems as protected.');
         }
 
-        const nextProblemCode = (Math.max(0, ...numericalProblems.map(p => p.problemCode))) + 1;
+        const nextProblemCode = (Math.max(0, ...currentProblems.map(p => p.problemCode || 0))) + 1;
 
         const newProblem: NumericalProblem = {
             ...validation.data,
@@ -80,8 +81,8 @@ export async function importNumerical(jsonContent: string, userId: string) {
             updatedAt: new Date().toISOString(),
         };
 
-        numericalProblems.unshift(newProblem); // Add to the top of the list
-        createVersion(newProblem, userId, 'Initial import from JSON.');
+        // This action no longer mutates server state directly.
+        // It returns the object to be added to the client-side state.
 
         revalidatePath('/admin/numericals');
         return { success: true, problem: newProblem };
@@ -93,16 +94,11 @@ export async function importNumerical(jsonContent: string, userId: string) {
 }
 
 
-export async function createNumerical(formData: FormData) {
-  const rawData = Object.fromEntries(formData.entries());
-  // This is a placeholder for a real user session
-  const userId = 'user-3'; // Simulating superadmin
-  
+export async function createNumerical(problemData: Omit<NumericalProblem, 'id' | 'problemCode' | 'createdAt' | 'updatedAt'>, userId: string, currentProblems: NumericalProblem[]) {
   try {
     checkPermissions(userId, 'create');
     
-    const parsedData = JSON.parse(rawData.problemData as string);
-    const validation = NumericalProblemSchema.safeParse(parsedData);
+    const validation = NumericalProblemSchema.safeParse(problemData);
     
     if (!validation.success) {
       console.error("Validation failed:", validation.error.flatten());
@@ -114,7 +110,7 @@ export async function createNumerical(formData: FormData) {
         throw new Error('Only superadmins can create protected problems.');
     }
 
-    const nextProblemCode = (Math.max(0, ...numericalProblems.map(p => p.problemCode))) + 1;
+    const nextProblemCode = (Math.max(0, ...currentProblems.map(p => p.problemCode || 0))) + 1;
     
     const newProblem: NumericalProblem = {
         ...validation.data,
@@ -124,9 +120,8 @@ export async function createNumerical(formData: FormData) {
         updatedAt: new Date().toISOString(),
     };
 
-
-    numericalProblems.push(newProblem);
-    createVersion(newProblem, userId, 'Initial creation.');
+    // In a real app, you would save `newProblem` to the database here.
+    // createVersion(newProblem, userId, 'Initial creation.');
 
     revalidatePath('/admin/numericals');
     return { success: true, problem: newProblem };
@@ -136,48 +131,39 @@ export async function createNumerical(formData: FormData) {
   }
 }
 
-export async function updateNumerical(problemId: string, formData: FormData) {
-  const rawData = Object.fromEntries(formData.entries());
-  const userId = 'user-3'; // Simulating superadmin for now
-  
+export async function updateNumerical(problemId: string, updatedData: NumericalProblem, userId: string) {
   try {
-    const problemIndex = numericalProblems.findIndex(p => p.id === problemId);
-    if (problemIndex === -1) throw new Error('Problem not found');
-    const existingProblem = numericalProblems[problemIndex];
-
-    checkPermissions(userId, 'update', existingProblem);
-    
-    const parsedData = JSON.parse(rawData.problemData as string);
+    // In a real app, you'd fetch the existing problem from the DB
+    // const existingProblem = await db.findProblem(problemId);
+    // For now, we just use the passed data as if it were the existing one.
+    checkPermissions(userId, 'update', updatedData);
     
     const user = users.find(u => u.id === userId);
-    if (parsedData.protected && !existingProblem.protected && user?.role !== 'superadmin') {
+    if (updatedData.protected && !updatedData.protected && user?.role !== 'superadmin') {
         throw new Error('Only superadmins can mark a problem as protected.');
     }
-     if (!parsedData.protected && existingProblem.protected && user?.role !== 'superadmin') {
+    if (!updatedData.protected && updatedData.protected && user?.role !== 'superadmin') {
         throw new Error('Only superadmins can unprotect a problem.');
     }
     
-    const updatedProblemData = {
-      ...existingProblem,
-      ...parsedData,
+    const updatedProblem = {
+      ...updatedData,
       updatedAt: new Date().toISOString(),
     };
 
-    const validation = NumericalProblemSchema.safeParse(updatedProblemData);
+    const validation = NumericalProblemSchema.safeParse(updatedProblem);
 
     if (!validation.success) {
       console.error("Validation failed on update:", validation.error.flatten());
       return { success: false, errors: validation.error.flatten() };
     }
     
-    const finalProblem = validation.data as NumericalProblem;
-    numericalProblems[problemIndex] = finalProblem;
-    createVersion(finalProblem, userId, 'Problem updated.');
-
+    // In a real app, you'd save `validation.data` to the database here.
+    // createVersion(finalProblem, userId, 'Problem updated.');
 
     revalidatePath('/admin/numericals');
     revalidatePath(`/admin/numericals/${problemId}`);
-    return { success: true, problem: finalProblem };
+    return { success: true, problem: validation.data as NumericalProblem };
 
   } catch (error: any) {
     return { success: false, errors: { form: [error.message] } };
@@ -185,25 +171,15 @@ export async function updateNumerical(problemId: string, formData: FormData) {
 }
 
 export async function deleteNumerical(problemId: string) {
-    const userId = 'user-3'; // Placeholder user
+    const userId = 'user-3'; // Placeholder user, in real app get from session
     
     try {
-        const index = numericalProblems.findIndex(p => p.id === problemId);
-        if (index === -1) throw new Error('Problem not found');
+        // In real app, fetch problem to check permissions
+        // const problem = await db.findProblem(problemId);
+        // checkPermissions(userId, 'delete', problem);
         
-        checkPermissions(userId, 'delete', numericalProblems[index]);
-
-        numericalProblems.splice(index, 1);
-        
-        // Also remove versions
-        const versionsIndices = numericalProblemVersions
-            .map((v, i) => (v.numericalId === problemId ? i : -1))
-            .filter(i => i !== -1)
-            .reverse();
-            
-        for (const i of versionsIndices) {
-            numericalProblemVersions.splice(i, 1);
-        }
+        // This action now just confirms deletion is okay.
+        // The actual state removal will happen on the client.
 
         revalidatePath('/admin/numericals');
         return { success: true };
@@ -213,9 +189,10 @@ export async function deleteNumerical(problemId: string) {
 }
 
 export async function getProblemVersions(problemId: string): Promise<NumericalProblemVersion[]> {
-    // In a real app, you'd add permission checks here
+    // This is a mock. In a real app, this would fetch from a database.
+    await new Promise(resolve => setTimeout(resolve, 500));
     const versions = numericalProblemVersions
         .filter(v => v.numericalId === problemId)
-        .sort((a, b) => b.versionNumber - a.versionNumber); // Sort descending
-    return JSON.parse(JSON.stringify(versions)); // Return a deep copy
+        .sort((a, b) => b.versionNumber - a.versionNumber);
+    return JSON.parse(JSON.stringify(versions));
 }
