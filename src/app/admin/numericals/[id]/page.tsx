@@ -508,7 +508,7 @@ export default function NumericalEditorPage() {
                                     name={`givenData.${index}.value`}
                                     render={({ field }) => (
                                         <FormItem>
-                                            <FormControl><Input placeholder="e.g., 1400" {...field} /></FormControl>
+                                            <FormControl><Input placeholder="e.g., 1400" {...field} value={field.value || ''} /></FormControl>
                                             <FormMessage />
                                         </FormItem>
                                     )}
@@ -686,5 +686,3 @@ export default function NumericalEditorPage() {
     </DndProvider>
   );
 }
-
-    
