@@ -70,6 +70,9 @@ export default function NumericalManagementPage() {
   const [isCategoryOpen, setCategoryOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isClient, setIsClient] = useState(false);
+  const [editingCategory, setEditingCategory] = useState<ProblemCategory | null>(null);
+  const categoryFormCardRef = useRef<HTMLDivElement>(null);
+
 
   const categoryForm = useForm<z.infer<typeof categoryFormSchema>>({
     resolver: zodResolver(categoryFormSchema),
@@ -100,10 +103,30 @@ export default function NumericalManagementPage() {
 
   useEffect(() => {
     setIsClient(true);
-    if (!user || !user.permissions?.includes('lesson_editor')) {
+  }, []);
+
+  useEffect(() => {
+    if (isClient && (!user || !user.permissions?.includes('lesson_editor'))) {
       router.push('/');
     }
-  }, [user, router]);
+  }, [user, router, isClient]);
+
+   useEffect(() => {
+    if (editingCategory) {
+      const unit = units.find(u => u.id === editingCategory.unitId);
+      const subject = subjects.find(s => s.id === unit?.subjectId);
+      
+      categoryForm.reset({
+        name: editingCategory.name,
+        classId: subject?.classId || '',
+        subjectId: unit?.subjectId || '',
+        unitId: editingCategory.unitId,
+        problemIds: editingCategory.numericalProblemIds,
+      });
+      setCategoryOpen(true);
+      setTimeout(() => categoryFormCardRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
+    }
+  }, [editingCategory, categoryForm, units, subjects]);
   
   const canModifyProblem = (problem: NumericalProblem) => {
     if (!user) return false;
@@ -195,14 +218,24 @@ export default function NumericalManagementPage() {
     return units.find(u => u.id === unitId)?.name || 'Unknown';
   }
 
-  const handleCreateCategory = (values: z.infer<typeof categoryFormSchema>) => {
-    addProblemCategory({
-        name: values.name,
-        unitId: values.unitId,
-        numericalProblemIds: values.problemIds,
-    });
-    toast({ title: "Category Created", description: `Category "${values.name}" has been created.` });
-    categoryForm.reset();
+  const handleCategoryFormSubmit = (values: z.infer<typeof categoryFormSchema>) => {
+    if (editingCategory) {
+        updateProblemCategory(editingCategory.id, {
+            name: values.name,
+            unitId: values.unitId,
+            numericalProblemIds: values.problemIds,
+        });
+        toast({ title: "Category Updated", description: `Category "${values.name}" has been updated.` });
+    } else {
+        addProblemCategory({
+            name: values.name,
+            unitId: values.unitId,
+            numericalProblemIds: values.problemIds,
+        });
+        toast({ title: "Category Created", description: `Category "${values.name}" has been created.` });
+    }
+    setEditingCategory(null);
+    categoryForm.reset({ name: '', classId: '', subjectId: '', unitId: '', problemIds: [] });
   }
 
   const handleDeleteCategory = (categoryId: string) => {
@@ -242,6 +275,11 @@ export default function NumericalManagementPage() {
     if (!subject) return { unitName: unit.name, subjectName: 'N/A', className: 'N/A'};
     const cls = classes.find(c => c.id === subject.classId);
     return { unitName: unit.name, subjectName: subject.name, className: cls?.name || 'N/A' };
+  }
+  
+  const cancelEdit = () => {
+    setEditingCategory(null);
+    categoryForm.reset({ name: '', classId: '', subjectId: '', unitId: '', problemIds: [] });
   }
 
   if (!isClient || !user || !user.permissions?.includes('lesson_editor')) {
@@ -288,14 +326,14 @@ export default function NumericalManagementPage() {
                 </CollapsibleTrigger>
             </div>
             <CollapsibleContent className="space-y-6">
-                <Card>
+                <Card ref={categoryFormCardRef}>
                     <CardHeader>
-                        <CardTitle>Create New Category</CardTitle>
-                        <CardDescription>Name a category, filter to find problems, then select them to group them together.</CardDescription>
+                        <CardTitle>{editingCategory ? `Edit Category: ${editingCategory.name}`: 'Create New Category'}</CardTitle>
+                        <CardDescription>{editingCategory ? 'Modify the details below.' : 'Name a category, filter to find problems, then select them to group them together.'}</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <Form {...categoryForm}>
-                            <form onSubmit={categoryForm.handleSubmit(handleCreateCategory)} className="space-y-4">
+                            <form onSubmit={categoryForm.handleSubmit(handleCategoryFormSubmit)} className="space-y-4">
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                                     <FormField control={categoryForm.control} name="name" render={({field}) => (
                                         <FormItem className="lg:col-span-4">
@@ -341,7 +379,7 @@ export default function NumericalManagementPage() {
                                                                         checked={field.value?.includes(item.id)}
                                                                         onCheckedChange={(checked) => {
                                                                             return checked
-                                                                            ? field.onChange([...field.value, item.id])
+                                                                            ? field.onChange([...(field.value || []), item.id])
                                                                             : field.onChange(field.value?.filter((value) => value !== item.id))
                                                                         }}
                                                                     />
@@ -357,7 +395,16 @@ export default function NumericalManagementPage() {
                                     )} />
                                 )}
                                 
-                                <Button type="submit"><PlusCircle /> Create Category</Button>
+                                <div className="flex gap-2">
+                                    <Button type="submit">
+                                        {editingCategory ? 'Save Changes' : <><PlusCircle className="mr-2 h-4 w-4" /> Create Category</>}
+                                    </Button>
+                                    {editingCategory && (
+                                        <Button type="button" variant="outline" onClick={cancelEdit}>
+                                            Cancel
+                                        </Button>
+                                    )}
+                                </div>
                             </form>
                         </Form>
                     </CardContent>
@@ -394,7 +441,7 @@ export default function NumericalManagementPage() {
                                             <TableCell>{className}</TableCell>
                                             <TableCell><Badge>{cat.numericalProblemIds.length}</Badge></TableCell>
                                             <TableCell className="text-right">
-                                                <Button variant="outline" size="sm" onClick={() => toast({title: "Edit not implemented"})}>Edit</Button>
+                                                <Button variant="outline" size="sm" onClick={() => setEditingCategory(cat)}>Edit</Button>
                                                 <AlertDialog>
                                                     <AlertDialogTrigger asChild><Button variant="destructive" size="sm" className="ml-2"><Trash2 /></Button></AlertDialogTrigger>
                                                     <AlertDialogContent>
@@ -513,3 +560,5 @@ export default function NumericalManagementPage() {
     </DashboardLayout>
   );
 }
+
+      
