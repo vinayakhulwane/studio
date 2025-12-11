@@ -59,10 +59,6 @@ export default function UnitManagementPage() {
     }
   }, [availableSubjectsForForm, form]);
 
-  if (!user || user.role !== 'admin') {
-    return null;
-  }
-
   const openDialog = (unit: Unit | null = null) => {
     setEditingUnit(unit);
     if (unit) {
@@ -122,6 +118,9 @@ export default function UnitManagementPage() {
       });
   }, [units, subjects, filters]);
 
+  if (!user || user.role !== 'admin') {
+    return null;
+  }
 
   return (
     <DashboardLayout>

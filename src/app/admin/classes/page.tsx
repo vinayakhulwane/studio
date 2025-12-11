@@ -49,10 +49,6 @@ export default function ClassManagementPage() {
     }
   }, [editingClass, form]);
 
-  if (!user || user.role !== 'admin') {
-    return null;
-  }
-
   const openDialog = (cls: Class | null = null) => {
     setEditingClass(cls);
     setDialogOpen(true);
@@ -75,6 +71,10 @@ export default function ClassManagementPage() {
     deleteClass(classId);
     toast({ title: 'Class Deleted', description: 'The class has been successfully deleted.' });
   };
+  
+  if (!user || user.role !== 'admin') {
+    return null;
+  }
 
   return (
     <DashboardLayout>

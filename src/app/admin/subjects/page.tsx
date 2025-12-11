@@ -54,10 +54,6 @@ export default function SubjectManagementPage() {
     }
   }, [editingSubject, form]);
 
-  if (!user || user.role !== 'admin') {
-    return null;
-  }
-
   const openDialog = (sub: Subject | null = null) => {
     setEditingSubject(sub);
     setDialogOpen(true);
@@ -88,6 +84,10 @@ export default function SubjectManagementPage() {
   const filteredSubjects = subjects.filter(subject => 
     !classFilter || subject.classId === classFilter
   );
+
+  if (!user || user.role !== 'admin') {
+    return null;
+  }
 
   return (
     <DashboardLayout>
