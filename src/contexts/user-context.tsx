@@ -17,14 +17,25 @@ export const UserContext = createContext<UserContextType | undefined>(undefined)
 
 export function UserProvider({ children }: { children: React.ReactNode }) {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [users, setUsers] = useState<User[]>(initialUsers);
+  const [users, setUsers] = useState<User[]>(() => {
+    // Lazy initialization of users state
+    if (typeof window === 'undefined') {
+        return initialUsers;
+    }
+    try {
+        const storedUsers = localStorage.getItem('availableUsers');
+        return storedUsers ? JSON.parse(storedUsers) : initialUsers;
+    } catch (error) {
+        console.error('Could not parse users from localStorage', error);
+        return initialUsers;
+    }
+  });
 
   useEffect(() => {
     try {
       const storedUser = localStorage.getItem('currentUser');
       if (storedUser) {
         const parsedUser = JSON.parse(storedUser);
-        // Add permissions if they don't exist for admin users
         if ((parsedUser.role === 'admin' || parsedUser.role === 'superadmin') && !parsedUser.permissions) {
           parsedUser.permissions = ['lesson_editor'];
         }
@@ -35,6 +46,14 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
       localStorage.removeItem('currentUser');
     }
   }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('availableUsers', JSON.stringify(users));
+    } catch (error) {
+      console.error('Could not persist users to localStorage', error);
+    }
+  }, [users]);
 
   const setUserAndPersist = (user: User | null) => {
     if (user && (user.role === 'admin' || user.role === 'superadmin') && !user.permissions) {
@@ -70,7 +89,6 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
           if ((updatedUser.role === 'admin' || updatedUser.role === 'superadmin') && !updatedUser.permissions) {
             updatedUser.permissions = ['lesson_editor'];
           }
-          // Also update the current user if they are the one being edited
           if (currentUser?.id === userId) {
             setUserAndPersist(updatedUser);
           }
