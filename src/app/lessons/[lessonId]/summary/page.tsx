@@ -1,3 +1,4 @@
+
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
@@ -45,7 +46,7 @@ export default function LessonSummaryPage({ params }: LessonSummaryPageProps) {
     <DashboardLayout>
       <main className="flex flex-1 flex-col gap-4 p-4 sm:p-6 md:gap-8">
         <div>
-          <Link href="/" className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground">
+          <Link href="/lessons" className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground">
             <ArrowLeft className="h-4 w-4" />
             Back to Lessons
           </Link>

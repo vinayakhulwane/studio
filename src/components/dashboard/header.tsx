@@ -15,6 +15,7 @@ import {
   Calculator,
   Library,
   BookCopy,
+  Home,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -65,7 +66,14 @@ export default function Header() {
               <IngeniLearnLogo className="h-6 w-6 text-primary" />
               <span className="font-headline text-xl">IngeniLearn</span>
             </Link>
-            {user?.role === 'admin' ? (
+             <Link
+              href="/"
+              className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
+            >
+              <Home className="h-5 w-5" />
+              Home
+            </Link>
+            {user?.role === 'admin' || user?.role === 'superadmin' ? (
               <>
                 <Link
                   href="/admin/users"
@@ -113,7 +121,7 @@ export default function Header() {
             ) : (
               <>
                 <Link
-                  href="/"
+                  href="/lessons"
                   className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
                 >
                   <BookOpen className="h-5 w-5" />
