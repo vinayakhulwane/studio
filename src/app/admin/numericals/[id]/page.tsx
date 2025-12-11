@@ -88,6 +88,7 @@ export default function NumericalEditorPage() {
   const { toast } = useToast();
   const { id } = params;
   
+  const [problemData, setProblemData] = useState<NumericalProblemFormValues | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isVersionHistoryOpen, setVersionHistoryOpen] = useState(false);
@@ -97,9 +98,16 @@ export default function NumericalEditorPage() {
 
   const form = useForm<NumericalProblemFormValues>({
     resolver: zodResolver(NumericalProblemSchema),
-    defaultValues: { ownerId: user?.id, title: '', unit: '', difficulty: 'Medium', language: 'English', protected: false, allowBackNavigation: true, steps: [], givenData: [], status: 'Draft' },
+    defaultValues: problemData || { ownerId: user?.id, title: '', unit: '', difficulty: 'Medium', language: 'English', protected: false, allowBackNavigation: true, steps: [], givenData: [], status: 'Draft' },
     mode: 'onChange',
   });
+  
+  useEffect(() => {
+    if (problemData) {
+      form.reset(problemData);
+      form.trigger();
+    }
+  }, [problemData, form]);
 
   const { fields: givenDataFields, append: appendGivenData, remove: removeGivenData, move: moveGivenData } = useFieldArray({
     control: form.control,
@@ -112,21 +120,20 @@ export default function NumericalEditorPage() {
   });
 
   useEffect(() => {
-    if (user === undefined) return; // Wait for user to be defined
+    if (user === undefined) return;
 
     const problemId = id as string;
 
     if (problemId !== 'new') {
         const existingProblem = numericalProblems.find((p) => p.id === problemId);
         if (existingProblem) {
-            form.reset(existingProblem as NumericalProblemFormValues);
+            setProblemData(existingProblem as NumericalProblemFormValues);
         } else {
             toast({ variant: 'destructive', title: 'Error', description: 'Problem not found.' });
             router.push('/admin/numericals');
         }
     } else {
-        // For new problems, ensure ownerId is set once user is available.
-        form.reset({
+        setProblemData({
             ownerId: user.id,
             title: '',
             unit: '',
@@ -140,19 +147,19 @@ export default function NumericalEditorPage() {
         });
     }
     setIsLoading(false);
-  }, [id, user, router, toast, form]);
+  }, [id, user, router, toast]);
 
 
   const handleSave = async (values: NumericalProblemFormValues, publish = false) => {
     setIsSaving(true);
     
-    const problemData = {
+    const problemToSave = {
         ...values,
         status: publish ? 'Published' : values.status,
     };
     
     const formData = new FormData();
-    formData.append('problemData', JSON.stringify(problemData));
+    formData.append('problemData', JSON.stringify(problemToSave));
     
     let result;
     if (id === 'new') {
@@ -171,7 +178,7 @@ export default function NumericalEditorPage() {
         if (id === 'new') {
             router.push(`/admin/numericals/${result.problem.id}`);
         } else {
-            form.reset(result.problem as NumericalProblemFormValues);
+            setProblemData(result.problem as NumericalProblemFormValues);
         }
     } else {
          toast({
@@ -273,10 +280,7 @@ export default function NumericalEditorPage() {
 
         const validation = NumericalProblemSchema.safeParse(json);
         if (validation.success) {
-            form.reset(validation.data);
-            setTimeout(() => {
-                form.trigger();
-            }, 100);
+            setProblemData(validation.data);
             toast({ title: 'Success', description: 'Problem data loaded from file.' });
         } else {
           const errorMessages = validation.error.issues.map(issue => `${issue.path.join('.')} - ${issue.message}`).join('\n');
@@ -303,7 +307,7 @@ export default function NumericalEditorPage() {
   
   const watchedEditorState = form.watch();
 
-  if (isLoading || user === undefined)
+  if (isLoading || !problemData)
     return (
       <DashboardLayout>
         <div>Loading...</div>
