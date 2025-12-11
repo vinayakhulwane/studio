@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -93,6 +93,7 @@ export default function NumericalEditorPage() {
   const [isVersionHistoryOpen, setVersionHistoryOpen] = useState(false);
   const [versions, setVersions] = useState<NumericalProblemVersion[]>([]);
   const [isLoadingVersions, setIsLoadingVersions] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const form = useForm<NumericalProblemFormValues>({
     resolver: zodResolver(NumericalProblemSchema),
@@ -125,45 +126,11 @@ export default function NumericalEditorPage() {
 
     const loadProblem = () => {
       setIsLoading(true);
-      let problemLoaded = false;
-
       if (id === 'new') {
-        const storedPrefill = sessionStorage.getItem('numerical_prefill');
-        if (storedPrefill) {
-          sessionStorage.removeItem('numerical_prefill');
-          try {
-            const prefillData = JSON.parse(storedPrefill);
-            if (!prefillData.ownerId && user) {
-              prefillData.ownerId = user.id;
-            }
-            
-            const validation = NumericalProblemSchema.safeParse(prefillData);
-            if (validation.success) {
-              form.reset(validation.data);
-              problemLoaded = true;
-              toast({
-                title: 'Editor Pre-filled',
-                description: 'Data from the JSON file has been loaded.',
-              });
-            } else {
-              console.error("Prefill validation failed", validation.error);
-              toast({
-                variant: 'destructive',
-                title: 'Prefill Validation Failed',
-                description: 'The provided JSON data was invalid.',
-              });
-            }
-          } catch (e) {
-            console.error("Could not parse prefill data", e);
-            toast({ variant: 'destructive', title: 'Error', description: 'Could not parse prefill JSON.' });
-          }
-        }
-        
-        if (!problemLoaded) {
-           // Standard new problem if no (or invalid) prefill
-           form.reset({ ownerId: user?.id, title: '', unit: '', difficulty: 'Medium', language: 'English', protected: false, allowBackNavigation: true, steps: [], givenData: [], status: 'Draft' });
-        }
+        // For new problems, start with default values including ownerId
+        form.reset({ ownerId: user?.id, title: '', unit: '', difficulty: 'Medium', language: 'English', protected: false, allowBackNavigation: true, steps: [], givenData: [], status: 'Draft' });
       } else if (typeof id === 'string') {
+        // For existing problems, load from mock data
         const existingProblem = numericalProblems.find((p) => p.id === id);
         if (existingProblem) {
           form.reset(existingProblem as NumericalProblemFormValues);
@@ -290,6 +257,51 @@ export default function NumericalEditorPage() {
         setIsLoadingVersions(false);
     }
   }
+
+  const handleFileImport = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const content = e.target?.result as string;
+          let json = JSON.parse(content);
+          
+          if (!json.ownerId && user) {
+            json.ownerId = user.id;
+          }
+
+          const validation = NumericalProblemSchema.safeParse(json);
+          if (validation.success) {
+            form.reset(validation.data);
+            toast({
+              title: 'Import Successful',
+              description: 'Problem data loaded from JSON file.',
+            });
+          } else {
+            const errorMessages = validation.error.issues.map(issue => `${issue.path.join('.')} - ${issue.message}`).join('\n');
+            toast({
+              variant: 'destructive',
+              title: 'Validation Failed',
+              description: <pre className="mt-2 w-[340px] rounded-md bg-slate-950 p-4"><code className="text-white">{errorMessages}</code></pre>,
+            });
+          }
+        } catch (error) {
+          toast({
+            variant: 'destructive',
+            title: 'Invalid JSON',
+            description: 'The uploaded file could not be parsed.',
+          });
+        } finally {
+          // Reset file input to allow uploading the same file again
+          if (fileInputRef.current) {
+            fileInputRef.current.value = '';
+          }
+        }
+      };
+      reader.readAsText(file);
+    }
+  };
   
   const watchedEditorState = form.watch();
 
@@ -314,6 +326,23 @@ export default function NumericalEditorPage() {
                   : 'Edit Numerical Problem'}
               </h1>
               <div className="flex gap-2">
+                <input
+                    type="file"
+                    ref={fileInputRef}
+                    onChange={handleFileImport}
+                    accept=".json"
+                    className="hidden"
+                />
+                {id === 'new' && (
+                    <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => fileInputRef.current?.click()}
+                    >
+                        <Upload className="mr-2 h-4 w-4" />
+                        Import from File
+                    </Button>
+                )}
                 <Button
                   variant="outline"
                   onClick={() => router.push('/admin/numericals')}
@@ -377,7 +406,7 @@ export default function NumericalEditorPage() {
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel>Difficulty</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <Select onValuechange={field.onChange} defaultValue={field.value}>
                                <FormControl>
                                 <SelectTrigger>
                                   <SelectValue placeholder="Select difficulty" />
@@ -401,7 +430,7 @@ export default function NumericalEditorPage() {
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel>Language</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <Select onValuechange={field.onChange} defaultValue={field.value}>
                                <FormControl>
                                 <SelectTrigger>
                                   <SelectValue placeholder="Select language" />
@@ -633,14 +662,6 @@ export default function NumericalEditorPage() {
                         </div>
                     </div>
                     <div className="flex flex-col gap-2">
-                       <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => router.push('/admin/numericals')}
-                      >
-                        <Upload className="mr-2 h-4 w-4" />
-                        Import JSON
-                      </Button>
                       <Button
                         type="button"
                         variant="outline"
@@ -722,5 +743,3 @@ export default function NumericalEditorPage() {
     </DndProvider>
   );
 }
-
-    

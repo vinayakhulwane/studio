@@ -43,16 +43,6 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  DialogFooter,
-  DialogClose,
-} from '@/components/ui/dialog';
-import {
   Select,
   SelectContent,
   SelectItem,
@@ -60,7 +50,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { deleteNumerical } from './actions';
-import { NumericalProblemSchema } from '@/lib/validators';
 
 export default function NumericalManagementPage() {
   const { user } = useUser();
@@ -68,9 +57,6 @@ export default function NumericalManagementPage() {
   const { toast } = useToast();
   const [numericals, setNumericals] = useState<NumericalProblem[]>(initialNumericals);
   const [filters, setFilters] = useState({ unit: '', content: '' });
-  const [isImportOpen, setImportOpen] = useState(false);
-  const [validationErrors, setValidationErrors] = useState<z.ZodIssue[]>([]);
-  const [parsedJson, setParsedJson] = useState<any>(null);
 
   useEffect(() => {
     if (!user || !user.permissions?.includes('lesson_editor')) {
@@ -130,53 +116,6 @@ export default function NumericalManagementPage() {
     setFilters(prev => ({ ...prev, [filterName]: value }));
   };
 
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const content = e.target?.result as string;
-          const json = JSON.parse(content);
-          
-          // Add ownerId if it's missing for validation
-          if (!json.ownerId && user) {
-            json.ownerId = user.id;
-          }
-
-          const validation = NumericalProblemSchema.safeParse(json);
-          if (validation.success) {
-            setParsedJson(validation.data);
-            setValidationErrors([]);
-          } else {
-            setValidationErrors(validation.error.issues);
-            setParsedJson(null);
-          }
-        } catch (error) {
-          toast({
-            variant: 'destructive',
-            title: 'Invalid JSON',
-            description: 'The uploaded file could not be parsed as JSON.',
-          });
-          setValidationErrors([]);
-          setParsedJson(null);
-        }
-      };
-      reader.readAsText(file);
-    }
-  };
-
-  const handleImport = () => {
-    if (parsedJson) {
-      // Use sessionStorage to pass state as Next.js App Router `router.push` doesn't support state objects.
-      sessionStorage.setItem('numerical_prefill', JSON.stringify(parsedJson));
-      router.push('/admin/numericals/new');
-      setImportOpen(false);
-      setParsedJson(null);
-      setValidationErrors([]);
-    }
-  };
-
   const filteredNumericals = numericals.filter(n => {
     const unitMatch = filters.unit ? n.unit.toLowerCase().includes(filters.unit.toLowerCase()) : true;
     const contentMatch = filters.content ? (n.title.toLowerCase().includes(filters.content.toLowerCase()) || n.steps.some(s => s.question.toLowerCase().includes(filters.content.toLowerCase()))) : true;
@@ -196,68 +135,6 @@ export default function NumericalManagementPage() {
             </p>
           </div>
           <div className="flex gap-2">
-            <Dialog open={isImportOpen} onOpenChange={(open) => {
-              setImportOpen(open);
-              if (!open) {
-                setParsedJson(null);
-                setValidationErrors([]);
-              }
-            }}>
-              <DialogTrigger asChild>
-                <Button variant="outline">
-                  <Upload className="mr-2 h-4 w-4" />
-                  Import JSON
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Import Numerical Problem</DialogTitle>
-                  <DialogDescription>
-                    Upload a JSON file to pre-fill the numerical problem editor.
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="space-y-4 py-4">
-                  <Input type="file" accept=".json" onChange={handleFileChange} />
-                  {validationErrors.length > 0 && (
-                     <Card className="max-h-60 overflow-y-auto bg-destructive/10">
-                        <CardHeader className="p-4">
-                            <CardTitle className="text-sm font-medium text-destructive">Validation Failed</CardTitle>
-                        </CardHeader>
-                        <CardContent className="p-4 pt-0 text-sm text-destructive">
-                            <ul className="list-disc pl-5 space-y-1">
-                                {validationErrors.map((err, i) => (
-                                    <li key={i}><span className="font-semibold">{err.path.join('.')}</span>: {err.message}</li>
-                                ))}
-                            </ul>
-                        </CardContent>
-                     </Card>
-                  )}
-                  {parsedJson && (
-                    <Card className="bg-green-500/10 border-green-500">
-                        <CardHeader className="p-4">
-                            <CardTitle className="text-sm font-medium text-green-700">Validation Successful</CardTitle>
-                            <CardDescription className="text-xs text-green-600">Problem ready to be opened in editor.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="p-4 pt-0 text-sm space-y-1">
-                            <p><span className="font-semibold">Title:</span> {parsedJson.title}</p>
-                            <p><span className="font-semibold">Unit:</span> {parsedJson.unit}</p>
-                            <p><span className="font-semibold">Steps:</span> {parsedJson.steps.length}</p>
-                        </CardContent>
-                    </Card>
-                  )}
-                </div>
-                <DialogFooter>
-                  <DialogClose asChild>
-                    <Button variant="outline">Cancel</Button>
-                  </DialogClose>
-                  <Button onClick={handleImport} disabled={!parsedJson}>
-                    <PlusCircle className="mr-2 h-4 w-4" />
-                    Open Editor with Prefill
-                  </Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
-
             <Button onClick={() => router.push('/admin/numericals/new')}>
               <PlusCircle className="mr-2 h-4 w-4" />
               Add Numerical Problem
@@ -362,5 +239,3 @@ export default function NumericalManagementPage() {
     </DashboardLayout>
   );
 }
-
-    
