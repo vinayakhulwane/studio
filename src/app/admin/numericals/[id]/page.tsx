@@ -113,48 +113,50 @@ export default function NumericalEditorPage() {
 
   useEffect(() => {
     let isMounted = true;
-    if (!user) return; // Wait for user to be loaded
+    if (!user) return;
 
     const loadProblem = async () => {
       setIsLoading(true);
+      const problemId = id as string;
 
-      // Check for pre-fill data first
-      const prefillData = sessionStorage.getItem('numerical-prefill');
-      if (id === 'new' && prefillData) {
+      if (problemId === 'new') {
+        const prefillDataStr = sessionStorage.getItem('numerical-prefill');
         sessionStorage.removeItem('numerical-prefill');
-        try {
-          const json = JSON.parse(prefillData);
-          if (!json.ownerId) {
-            json.ownerId = user.id;
-          }
-          const validation = NumericalProblemSchema.safeParse(json);
-          if (validation.success) {
-            if (isMounted) {
-              form.reset(validation.data);
-              await form.trigger(); // Trigger validation to update form state
-              toast({ title: 'Success', description: 'Problem data loaded from file.' });
+
+        if (prefillDataStr) {
+          try {
+            const json = JSON.parse(prefillDataStr);
+            if (!json.ownerId) {
+              json.ownerId = user.id;
             }
-          } else {
-            console.error('Prefill validation error:', validation.error);
-            toast({ variant: 'destructive', title: 'Validation Failed', description: 'The pre-filled JSON data was invalid.' });
-            // Fallback to a new blank form
-             if (isMounted) form.reset({ ownerId: user.id, title: '', unit: '', difficulty: 'Medium', language: 'English', protected: false, allowBackNavigation: true, steps: [], givenData: [], status: 'Draft' });
+            const validation = NumericalProblemSchema.safeParse(json);
+            if (validation.success) {
+              if (isMounted) {
+                form.reset(validation.data);
+                toast({ title: 'Success', description: 'Problem data loaded from file.' });
+              }
+            } else {
+              console.error('Prefill validation error:', validation.error);
+              toast({ variant: 'destructive', title: 'Validation Failed', description: 'The pre-filled JSON data was invalid.' });
+              if (isMounted) form.reset({ ownerId: user.id, title: '', unit: '', difficulty: 'Medium', language: 'English', protected: false, allowBackNavigation: true, steps: [], givenData: [], status: 'Draft' });
+            }
+          } catch (e) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Could not parse prefill data.' });
+            if (isMounted) form.reset({ ownerId: user.id, title: '', unit: '', difficulty: 'Medium', language: 'English', protected: false, allowBackNavigation: true, steps: [], givenData: [], status: 'Draft' });
           }
-        } catch (e) {
-          toast({ variant: 'destructive', title: 'Error', description: 'Could not parse prefill data.' });
+        } else {
+          // New blank problem
+          if (isMounted) form.reset({ ownerId: user.id, title: '', unit: '', difficulty: 'Medium', language: 'English', protected: false, allowBackNavigation: true, steps: [], givenData: [], status: 'Draft' });
         }
-      } else if (id !== 'new' && typeof id === 'string') {
+      } else {
         // Edit an existing problem
-        const existingProblem = numericalProblems.find((p) => p.id === id);
+        const existingProblem = numericalProblems.find((p) => p.id === problemId);
         if (existingProblem) {
           if (isMounted) form.reset(existingProblem as NumericalProblemFormValues);
         } else {
           toast({ variant: 'destructive', title: 'Error', description: 'Problem not found.' });
           if (isMounted) router.push('/admin/numericals');
         }
-      } else {
-        // New blank problem
-         if (isMounted) form.reset({ ownerId: user.id, title: '', unit: '', difficulty: 'Medium', language: 'English', protected: false, allowBackNavigation: true, steps: [], givenData: [], status: 'Draft' });
       }
 
       if (isMounted) setIsLoading(false);
@@ -196,8 +198,6 @@ export default function NumericalEditorPage() {
         if (id === 'new') {
             router.push(`/admin/numericals/${result.problem.id}`);
         } else {
-             // After saving an existing problem, we reset the form with the latest data
-             // to make sure the "dirty" state is correct.
             form.reset(result.problem as NumericalProblemFormValues);
         }
     } else {
@@ -289,7 +289,7 @@ export default function NumericalEditorPage() {
     if (!file) return;
 
     const reader = new FileReader();
-    reader.onload = async (e) => {
+    reader.onload = (e) => {
       try {
         const content = e.target?.result as string;
         let json = JSON.parse(content);
@@ -300,9 +300,14 @@ export default function NumericalEditorPage() {
 
         const validation = NumericalProblemSchema.safeParse(json);
         if (validation.success) {
-          form.reset(validation.data);
-          await form.trigger(); // Manually trigger validation
+          const validatedData = validation.data;
+          
+          Object.keys(validatedData).forEach(key => {
+            form.setValue(key as keyof NumericalProblemFormValues, validatedData[key as keyof NumericalProblemFormValues], { shouldDirty: true, shouldValidate: true });
+          });
+
           toast({ title: 'Success', description: 'Problem data loaded from file.' });
+
         } else {
           const errorMessages = validation.error.issues.map(issue => `${issue.path.join('.')} - ${issue.message}`).join('\n');
           toast({
@@ -318,7 +323,6 @@ export default function NumericalEditorPage() {
           description: 'The uploaded file could not be parsed.',
         });
       } finally {
-        // Reset file input to allow importing the same file again
         if (fileInputRef.current) {
           fileInputRef.current.value = '';
         }
@@ -429,7 +433,7 @@ export default function NumericalEditorPage() {
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel>Difficulty</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
                                <FormControl>
                                 <SelectTrigger>
                                   <SelectValue placeholder="Select difficulty" />
@@ -453,7 +457,7 @@ export default function NumericalEditorPage() {
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel>Language</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
                                <FormControl>
                                 <SelectTrigger>
                                   <SelectValue placeholder="Select language" />
@@ -766,3 +770,5 @@ export default function NumericalEditorPage() {
     </DndProvider>
   );
 }
+
+    
