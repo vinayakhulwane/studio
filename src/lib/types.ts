@@ -1,4 +1,5 @@
 
+
 export type User = {
   id: string;
   email: string;
@@ -126,3 +127,10 @@ export type ProblemCategory = {
   unitId: string;
   numericalProblemIds: string[];
 };
+
+export type Enrollment = {
+    id: string;
+    userId: string;
+    subjectId: string;
+    enrollmentDate: string;
+}

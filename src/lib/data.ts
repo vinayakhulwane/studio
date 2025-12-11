@@ -1,5 +1,6 @@
 
-import type { User, Lesson, LessonResult, Class, Subject, Unit, ProblemCategory } from './types';
+
+import type { User, Lesson, LessonResult, Class, Subject, Unit, ProblemCategory, Enrollment } from './types';
 
 export const users: User[] = [
   {
@@ -28,6 +29,15 @@ export const users: User[] = [
     password: '123456',
     active: true,
     createdAt: '2023-01-09T08:00:00Z',
+  },
+   {
+    id: 'user-4',
+    email: 'student2@example.com',
+    name: 'Jane Smith',
+    role: 'student',
+    password: 'password123',
+    active: true,
+    createdAt: '2023-02-20T11:00:00Z',
   },
 ];
 
@@ -113,6 +123,22 @@ export const lessonResults: LessonResult[] = [
       'step-4': 95,
     },
   },
+    {
+    userId: 'user-4',
+    lessonId: 'lesson-1',
+    score: 0.75,
+    totalTime: 850,
+    perStepDetails: [
+      { stepId: 'step-1', attempts: 1, time: 100, correct: true },
+      { stepId: 'step-2', attempts: 2, time: 350, correct: false },
+      { stepId: 'step-3', attempts: 1, time: 250, correct: true },
+      { stepId: 'step-4', attempts: 1, time: 150, correct: true },
+    ],
+    finalAnswers: {
+      'step-2': 28,
+      'step-3': 150,
+    },
+  },
 ];
 
 export const initialClasses: Class[] = [
@@ -132,3 +158,9 @@ export const initialUnits: Unit[] = [
 ];
 
 export const initialProblemCategories: ProblemCategory[] = [];
+
+export const initialEnrollments: Enrollment[] = [
+    { id: 'enrol-1', userId: 'user-1', subjectId: 'subject-1', enrollmentDate: '2023-09-01T10:00:00Z' },
+    { id: 'enrol-2', userId: 'user-4', subjectId: 'subject-1', enrollmentDate: '2023-09-02T11:00:00Z' },
+    { id: 'enrol-3', userId: 'user-1', subjectId: 'subject-2', enrollmentDate: '2023-09-03T12:00:00Z' },
+];

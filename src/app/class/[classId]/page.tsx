@@ -12,7 +12,7 @@ import type { Class, Subject, Unit } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 
 export default function ClassDetailsPage() {
-  const { classes, subjects, units } = useUser();
+  const { user, classes, subjects, units, enrollments, addEnrollment, deleteEnrollment } = useUser();
   const router = useRouter();
   const params = useParams();
   const { toast } = useToast();
@@ -20,6 +20,7 @@ export default function ClassDetailsPage() {
 
   const [currentClass, setCurrentClass] = useState<Class | null>(null);
   const [classSubjects, setClassSubjects] = useState<Subject[]>([]);
+  const [enrollmentStatus, setEnrollmentStatus] = useState<Record<string, string | undefined>>({});
 
   useEffect(() => {
     const foundClass = classes.find(c => c.id === classId);
@@ -32,15 +33,52 @@ export default function ClassDetailsPage() {
     }
   }, [classId, classes, subjects, router, toast]);
 
+  useEffect(() => {
+      if (user && user.role === 'student') {
+          const userEnrollments = enrollments.filter(e => e.userId === user.id);
+          const status: Record<string, string> = {};
+          userEnrollments.forEach(enrol => {
+              status[enrol.subjectId] = enrol.id;
+          });
+          setEnrollmentStatus(status);
+      }
+  }, [user, enrollments]);
+
   const getUnitsForSubject = (subjectId: string): Unit[] => {
     return units.filter(u => u.subjectId === subjectId);
   };
   
-  const handleEnroll = (subjectName: string) => {
-    toast({
-        title: "Enrollment Successful",
-        description: `You have been enrolled in ${subjectName}.`
-    });
+  const handleEnrollmentToggle = (subjectId: string, subjectName: string) => {
+    if (!user || user.role !== 'student') return;
+
+    const existingEnrollmentId = enrollmentStatus[subjectId];
+
+    if (existingEnrollmentId) {
+        // Unenroll
+        deleteEnrollment(existingEnrollmentId);
+        setEnrollmentStatus(prev => {
+            const newStatus = { ...prev };
+            delete newStatus[subjectId];
+            return newStatus;
+        });
+        toast({
+            title: "Unenrolled",
+            description: `You have been unenrolled from ${subjectName}.`
+        });
+    } else {
+        // Enroll
+        const newEnrollment = {
+            userId: user.id,
+            subjectId: subjectId,
+            enrollmentDate: new Date().toISOString(),
+        }
+        addEnrollment(newEnrollment);
+        // Note: The enrollment ID is created in context, so we'll get it from the effect
+        toast({
+            title: "Enrollment Successful",
+            description: `You have been enrolled in ${subjectName}.`
+        });
+    }
   }
 
   if (!currentClass) {
@@ -63,6 +101,7 @@ export default function ClassDetailsPage() {
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {classSubjects.map((subject) => {
             const subjectUnits = getUnitsForSubject(subject.id);
+            const isEnrolled = !!enrollmentStatus[subject.id];
             return (
               <Card key={subject.id} className="flex flex-col">
                 <CardHeader>
@@ -88,9 +127,17 @@ export default function ClassDetailsPage() {
                     <p className="text-sm text-muted-foreground">No units have been added to this subject yet.</p>
                   )}
                 </CardContent>
-                <CardFooter>
-                    <Button className="w-full" onClick={() => handleEnroll(subject.name)}>Enroll</Button>
-                </CardFooter>
+                {user?.role === 'student' && (
+                    <CardFooter>
+                        <Button 
+                            className="w-full" 
+                            variant={isEnrolled ? 'secondary' : 'default'}
+                            onClick={() => handleEnrollmentToggle(subject.id, subject.name)}
+                        >
+                            {isEnrolled ? 'Unenroll' : 'Enroll'}
+                        </Button>
+                    </CardFooter>
+                )}
               </Card>
             );
           })}
