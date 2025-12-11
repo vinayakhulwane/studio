@@ -113,16 +113,12 @@ export default function NumericalEditorPage() {
 
   useEffect(() => {
     let isMounted = true;
+    if (!user) return; // Wait for user to be loaded
 
-    async function loadProblem() {
-      if (!user) {
-        // User not loaded yet, wait.
-        return;
-      }
-
+    const loadProblem = async () => {
       setIsLoading(true);
-      
-      // Case 1: Create a new problem with pre-fill data from JSON import
+
+      // Check for pre-fill data first
       const prefillData = sessionStorage.getItem('numerical-prefill');
       if (id === 'new' && prefillData) {
         sessionStorage.removeItem('numerical-prefill');
@@ -139,36 +135,37 @@ export default function NumericalEditorPage() {
               toast({ title: 'Success', description: 'Problem data loaded from file.' });
             }
           } else {
-            toast({ variant: 'destructive', title: 'Validation Failed', description: 'The imported JSON data was invalid.' });
+            console.error('Prefill validation error:', validation.error);
+            toast({ variant: 'destructive', title: 'Validation Failed', description: 'The pre-filled JSON data was invalid.' });
+            // Fallback to a new blank form
+             if (isMounted) form.reset({ ownerId: user.id, title: '', unit: '', difficulty: 'Medium', language: 'English', protected: false, allowBackNavigation: true, steps: [], givenData: [], status: 'Draft' });
           }
         } catch (e) {
           toast({ variant: 'destructive', title: 'Error', description: 'Could not parse prefill data.' });
         }
-      } 
-      // Case 2: Edit an existing problem
-      else if (id !== 'new' && typeof id === 'string') {
+      } else if (id !== 'new' && typeof id === 'string') {
+        // Edit an existing problem
         const existingProblem = numericalProblems.find((p) => p.id === id);
         if (existingProblem) {
           if (isMounted) form.reset(existingProblem as NumericalProblemFormValues);
         } else {
           toast({ variant: 'destructive', title: 'Error', description: 'Problem not found.' });
-          router.push('/admin/numericals');
+          if (isMounted) router.push('/admin/numericals');
         }
-      } 
-      // Case 3: Create a new blank problem
-      else {
+      } else {
+        // New blank problem
          if (isMounted) form.reset({ ownerId: user.id, title: '', unit: '', difficulty: 'Medium', language: 'English', protected: false, allowBackNavigation: true, steps: [], givenData: [], status: 'Draft' });
       }
 
       if (isMounted) setIsLoading(false);
-    }
-    
+    };
+
     loadProblem();
 
     return () => {
       isMounted = false;
-    }
-  }, [id, user, form, router, toast]);
+    };
+  }, [id, user, router, toast, form]);
 
 
   const handleSave = async (values: NumericalProblemFormValues, publish = false) => {
@@ -198,8 +195,11 @@ export default function NumericalEditorPage() {
         });
         if (id === 'new') {
             router.push(`/admin/numericals/${result.problem.id}`);
+        } else {
+             // After saving an existing problem, we reset the form with the latest data
+             // to make sure the "dirty" state is correct.
+            form.reset(result.problem as NumericalProblemFormValues);
         }
-        form.reset(result.problem as NumericalProblemFormValues);
     } else {
          toast({
             variant: 'destructive',
@@ -286,44 +286,45 @@ export default function NumericalEditorPage() {
 
   const handleFileImport = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const content = e.target?.result as string;
-          let json = JSON.parse(content);
-          
-          if (!json.ownerId && user) {
-            json.ownerId = user.id;
-          }
+    if (!file) return;
 
-          const validation = NumericalProblemSchema.safeParse(json);
-          if (validation.success) {
-            sessionStorage.setItem('numerical-prefill', JSON.stringify(validation.data));
-            window.location.reload();
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      try {
+        const content = e.target?.result as string;
+        let json = JSON.parse(content);
+        
+        if (!json.ownerId && user) {
+          json.ownerId = user.id;
+        }
 
-          } else {
-            const errorMessages = validation.error.issues.map(issue => `${issue.path.join('.')} - ${issue.message}`).join('\n');
-            toast({
-              variant: 'destructive',
-              title: 'Validation Failed',
-              description: <pre className="mt-2 w-[340px] rounded-md bg-slate-950 p-4"><code className="text-white">{errorMessages}</code></pre>,
-            });
-          }
-        } catch (error) {
+        const validation = NumericalProblemSchema.safeParse(json);
+        if (validation.success) {
+          form.reset(validation.data);
+          await form.trigger(); // Manually trigger validation
+          toast({ title: 'Success', description: 'Problem data loaded from file.' });
+        } else {
+          const errorMessages = validation.error.issues.map(issue => `${issue.path.join('.')} - ${issue.message}`).join('\n');
           toast({
             variant: 'destructive',
-            title: 'Invalid JSON',
-            description: 'The uploaded file could not be parsed.',
+            title: 'Validation Failed',
+            description: <pre className="mt-2 w-[340px] rounded-md bg-slate-950 p-4"><code className="text-white">{errorMessages}</code></pre>,
           });
-        } finally {
-          if (fileInputRef.current) {
-            fileInputRef.current.value = '';
-          }
         }
-      };
-      reader.readAsText(file);
-    }
+      } catch (error) {
+        toast({
+          variant: 'destructive',
+          title: 'Invalid JSON',
+          description: 'The uploaded file could not be parsed.',
+        });
+      } finally {
+        // Reset file input to allow importing the same file again
+        if (fileInputRef.current) {
+          fileInputRef.current.value = '';
+        }
+      }
+    };
+    reader.readAsText(file);
   };
   
   const watchedEditorState = form.watch();
