@@ -4,6 +4,7 @@ export type User = {
   id: string;
   email: string;
   name: string;
+  mobileNo?: string;
   role: 'superadmin' | 'admin' | 'instructor' | 'student';
   active: boolean;
   createdAt: string;

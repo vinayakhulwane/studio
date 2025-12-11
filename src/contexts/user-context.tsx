@@ -10,8 +10,8 @@ export type UserContextType = {
   user: User | null;
   setUser: (user: User | null) => void;
   availableUsers: User[];
-  addUser: (user: Omit<User, 'id' | 'createdAt' | 'active'>) => void;
-  updateUser: (userId: string, updatedUser: Partial<Omit<User, 'id'>>) => void;
+  addUser: (user: Omit<User, 'id' | 'createdAt' | 'active'>) => boolean;
+  updateUser: (userId: string, updatedUser: Partial<Omit<User, 'id'>>) => boolean;
   deleteUser: (userId: string) => void;
   
   numericals: NumericalProblem[];
@@ -197,14 +197,21 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   };
 
   const addUser = (user: Omit<User, 'id' | 'createdAt' | 'active'>) => {
+    if (user.mobileNo && users.some(u => u.mobileNo === user.mobileNo)) {
+        return false;
+    }
     const newUser: User = { id: `user-${Date.now()}`, createdAt: new Date().toISOString(), active: true, ...user };
     if ((newUser.role === 'admin' || newUser.role === 'superadmin')) {
       newUser.permissions = ['lesson_editor'];
     }
     setUsers((prev) => [...prev, newUser]);
+    return true;
   };
 
   const updateUser = (userId: string, updatedUserData: Partial<Omit<User, 'id'>>) => {
+    if (updatedUserData.mobileNo && users.some(u => u.id !== userId && u.mobileNo === updatedUserData.mobileNo)) {
+        return false;
+    }
     setUsers((prev) => prev.map((user) => {
         if (user.id === userId) {
           const updatedUser = { ...user, ...updatedUserData };
@@ -217,6 +224,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         return user;
       })
     );
+    return true;
   };
   
   const deleteUser = (userId: string) => {

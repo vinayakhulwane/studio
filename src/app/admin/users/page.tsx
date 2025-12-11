@@ -68,6 +68,7 @@ import {
 const userFormSchema = z.object({
   name: z.string().min(1, { message: 'Name is required.' }),
   email: z.string().email({ message: 'Please enter a valid email.' }),
+  mobileNo: z.string().length(10, { message: 'Mobile number must be exactly 10 digits.' }).regex(/^\d+$/, { message: 'Mobile number must contain only digits.'}),
   password: z.string().min(6, { message: 'Password must be at least 6 characters.' }),
   role: z.enum(['student', 'instructor', 'admin']),
 });
@@ -75,6 +76,7 @@ const userFormSchema = z.object({
 const editUserFormSchema = z.object({
   name: z.string().min(1, { message: 'Name is required.' }),
   email: z.string().email({ message: 'Please enter a valid email.' }),
+  mobileNo: z.string().length(10, { message: 'Mobile number must be exactly 10 digits.' }).regex(/^\d+$/, { message: 'Mobile number must contain only digits.'}),
   role: z.enum(['student', 'instructor', 'admin']),
   password: z.string().min(6, { message: 'Password must be at least 6 characters.' }).optional().or(z.literal('')),
 });
@@ -94,6 +96,7 @@ export default function UserManagementPage() {
     defaultValues: {
       name: '',
       email: '',
+      mobileNo: '',
       password: '',
       role: 'student',
     },
@@ -114,13 +117,21 @@ export default function UserManagementPage() {
   }
 
   const handleCreateUser = (values: z.infer<typeof userFormSchema>) => {
-    addUser(values);
-    toast({
-      title: 'User Created',
-      description: `User ${values.name} has been created successfully.`,
-    });
-    createForm.reset();
-    setCreateDialogOpen(false);
+    const success = addUser(values);
+    if (success) {
+      toast({
+        title: 'User Created',
+        description: `User ${values.name} has been created successfully.`,
+      });
+      createForm.reset();
+      setCreateDialogOpen(false);
+    } else {
+      toast({
+        variant: 'destructive',
+        title: 'Creation Failed',
+        description: 'A user with this mobile number already exists.',
+      });
+    }
   };
 
   const handleEditUser = (values: z.infer<typeof editUserFormSchema>) => {
@@ -130,13 +141,22 @@ export default function UserManagementPage() {
     if (password) {
       updateData.password = password;
     }
-    updateUser(selectedUser.id, updateData);
-    toast({
-      title: 'User Updated',
-      description: `User ${values.name} has been updated successfully.`,
-    });
-    setEditDialogOpen(false);
-    setSelectedUser(null);
+    const success = updateUser(selectedUser.id, updateData);
+
+    if (success) {
+      toast({
+        title: 'User Updated',
+        description: `User ${values.name} has been updated successfully.`,
+      });
+      setEditDialogOpen(false);
+      setSelectedUser(null);
+    } else {
+      toast({
+        variant: 'destructive',
+        title: 'Update Failed',
+        description: 'Another user with this mobile number already exists.',
+      });
+    }
   };
   
   const handleDeleteUser = (userId: string) => {
@@ -152,6 +172,7 @@ export default function UserManagementPage() {
     editForm.reset({
       name: userToEdit.name,
       email: userToEdit.email,
+      mobileNo: userToEdit.mobileNo,
       role: userToEdit.role,
       password: '',
     });
@@ -206,6 +227,19 @@ export default function UserManagementPage() {
                           <FormLabel>Email</FormLabel>
                           <FormControl>
                             <Input placeholder="user@example.com" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={createForm.control}
+                      name="mobileNo"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Mobile No.</FormLabel>
+                          <FormControl>
+                            <Input placeholder="9876543210" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -275,6 +309,7 @@ export default function UserManagementPage() {
                 <TableRow>
                   <TableHead>Name</TableHead>
                   <TableHead>Email</TableHead>
+                  <TableHead>Mobile No.</TableHead>
                   <TableHead>Role</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
@@ -284,6 +319,7 @@ export default function UserManagementPage() {
                   <TableRow key={u.id}>
                     <TableCell className="font-medium">{u.name}</TableCell>
                     <TableCell>{u.email}</TableCell>
+                    <TableCell>{u.mobileNo}</TableCell>
                     <TableCell>
                       <Badge variant="outline">{u.role}</Badge>
                     </TableCell>
@@ -352,6 +388,19 @@ export default function UserManagementPage() {
                           <FormLabel>Email</FormLabel>
                           <FormControl>
                             <Input placeholder="user@example.com" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                     <FormField
+                      control={editForm.control}
+                      name="mobileNo"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Mobile No.</FormLabel>
+                          <FormControl>
+                            <Input placeholder="9876543210" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
