@@ -3,10 +3,10 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import DashboardLayout from '@/components/dashboard/dashboard-layout';
 import { useUser } from '@/hooks/use-user';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { BookCopy } from 'lucide-react';
 
 export default function HomePage() {
@@ -34,28 +34,33 @@ export default function HomePage() {
           {classes.map((cls) => {
             const classSubjects = subjects.filter((s) => s.classId === cls.id);
             return (
-              <Card key={cls.id}>
-                <CardHeader>
-                  <CardTitle>{cls.name}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {classSubjects.length > 0 ? (
-                    <div className="space-y-2">
-                      <h4 className="text-sm font-medium text-muted-foreground">Subjects</h4>
-                      <ul className="space-y-2">
-                        {classSubjects.map((sub) => (
-                           <li key={sub.id} className="flex items-center gap-2">
-                            <BookCopy className="h-4 w-4 text-primary" />
-                            <span className="font-medium">{sub.name}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ) : (
-                    <p className="text-sm text-muted-foreground">No subjects have been added to this class yet.</p>
-                  )}
-                </CardContent>
-              </Card>
+              <Link href={`/class/${cls.id}`} key={cls.id}>
+                <Card className="h-full transition-all hover:shadow-lg hover:border-primary">
+                  <CardHeader>
+                    <CardTitle>{cls.name}</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    {classSubjects.length > 0 ? (
+                      <div className="space-y-2">
+                        <h4 className="text-sm font-medium text-muted-foreground">Subjects</h4>
+                        <ul className="space-y-2">
+                          {classSubjects.slice(0, 3).map((sub) => (
+                             <li key={sub.id} className="flex items-center gap-2">
+                              <BookCopy className="h-4 w-4 text-primary" />
+                              <span className="font-medium">{sub.name}</span>
+                            </li>
+                          ))}
+                           {classSubjects.length > 3 && (
+                            <li className="text-sm text-muted-foreground">+ {classSubjects.length - 3} more...</li>
+                          )}
+                        </ul>
+                      </div>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">No subjects have been added to this class yet.</p>
+                    )}
+                  </CardContent>
+                </Card>
+              </Link>
             );
           })}
         </div>
