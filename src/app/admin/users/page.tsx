@@ -172,7 +172,7 @@ export default function UserManagementPage() {
     editForm.reset({
       name: userToEdit.name,
       email: userToEdit.email,
-      mobileNo: userToEdit.mobileNo,
+      mobileNo: userToEdit.mobileNo || '',
       role: userToEdit.role,
       password: '',
     });
