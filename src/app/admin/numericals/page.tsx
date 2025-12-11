@@ -69,6 +69,7 @@ export default function NumericalManagementPage() {
   const [categoryFilters, setCategoryFilters] = useState({ classId: '', subjectId: '', unitId: '' });
   const [isCategoryOpen, setCategoryOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isClient, setIsClient] = useState(false);
 
   const categoryForm = useForm<z.infer<typeof categoryFormSchema>>({
     resolver: zodResolver(categoryFormSchema),
@@ -98,14 +99,11 @@ export default function NumericalManagementPage() {
 
 
   useEffect(() => {
+    setIsClient(true);
     if (!user || !user.permissions?.includes('lesson_editor')) {
       router.push('/');
     }
   }, [user, router]);
-
-  if (!user || !user.permissions?.includes('lesson_editor')) {
-    return null;
-  }
   
   const canModifyProblem = (problem: NumericalProblem) => {
     if (!user) return false;
@@ -246,6 +244,9 @@ export default function NumericalManagementPage() {
     return { unitName: unit.name, subjectName: subject.name, className: cls?.name || 'N/A' };
   }
 
+  if (!isClient || !user || !user.permissions?.includes('lesson_editor')) {
+    return null;
+  }
 
   return (
     <DashboardLayout>
