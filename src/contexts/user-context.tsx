@@ -1,8 +1,9 @@
+
 'use client';
 
 import { createContext, useState, useMemo, useEffect } from 'react';
-import type { User, NumericalProblem, Lesson } from '@/lib/types';
-import { users as initialUsers, lessons as initialLessons } from '@/lib/data';
+import type { User, NumericalProblem, Lesson, Class, Subject } from '@/lib/types';
+import { users as initialUsers, lessons as initialLessons, initialClasses, initialSubjects } from '@/lib/data';
 import { numericalProblems as initialNumericals } from '@/lib/numericals-data';
 
 export type UserContextType = {
@@ -22,6 +23,16 @@ export type UserContextType = {
   addLesson: (lesson: Lesson) => void;
   updateLesson: (lessonId: string, updatedLesson: Lesson) => void;
   deleteLesson: (lessonId: string) => void;
+
+  classes: Class[];
+  addClass: (newClass: Omit<Class, 'id'>) => void;
+  updateClass: (classId: string, updatedClass: Partial<Omit<Class, 'id'>>) => void;
+  deleteClass: (classId: string) => void;
+
+  subjects: Subject[];
+  addSubject: (newSubject: Omit<Subject, 'id'>) => void;
+  updateSubject: (subjectId: string, updatedSubject: Partial<Omit<Subject, 'id'>>) => void;
+  deleteSubject: (subjectId: string) => void;
 };
 
 export const UserContext = createContext<UserContextType | undefined>(undefined);
@@ -52,6 +63,23 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         return storedLessons ? JSON.parse(storedLessons) : initialLessons;
     } catch (error) { return initialLessons; }
   });
+
+  const [classes, setClasses] = useState<Class[]>(() => {
+    if (typeof window === 'undefined') return initialClasses;
+    try {
+        const stored = localStorage.getItem('classes');
+        return stored ? JSON.parse(stored) : initialClasses;
+    } catch (error) { return initialClasses; }
+  });
+
+  const [subjects, setSubjects] = useState<Subject[]>(() => {
+    if (typeof window === 'undefined') return initialSubjects;
+    try {
+        const stored = localStorage.getItem('subjects');
+        return stored ? JSON.parse(stored) : initialSubjects;
+    } catch (error) { return initialSubjects; }
+  });
+
 
   useEffect(() => {
     try {
@@ -86,6 +114,19 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem('lessons', JSON.stringify(lessons));
     } catch (error) { console.error('Could not persist lessons to localStorage', error); }
   }, [lessons]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('classes', JSON.stringify(classes));
+    } catch (error) { console.error('Could not persist classes to localStorage', error); }
+  }, [classes]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('subjects', JSON.stringify(subjects));
+    } catch (error) { console.error('Could not persist subjects to localStorage', error); }
+  }, [subjects]);
+
 
   const setUserAndPersist = (user: User | null) => {
     if (user && (user.role === 'admin' || user.role === 'superadmin') && !user.permissions) {
@@ -135,6 +176,15 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   const updateLesson = (lessonId: string, updatedLesson: Lesson) => setLessons(prev => prev.map(l => l.id === lessonId ? updatedLesson : l));
   const deleteLesson = (lessonId: string) => setLessons(prev => prev.filter(l => l.id !== lessonId));
 
+  const addClass = (newClass: Omit<Class, 'id'>) => setClasses(prev => [...prev, { id: `class-${Date.now()}`, ...newClass }]);
+  const updateClass = (classId: string, updatedData: Partial<Omit<Class, 'id'>>) => setClasses(prev => prev.map(c => c.id === classId ? { ...c, ...updatedData } : c));
+  const deleteClass = (classId: string) => setClasses(prev => prev.filter(c => c.id !== classId));
+
+  const addSubject = (newSubject: Omit<Subject, 'id'>) => setSubjects(prev => [...prev, { id: `subject-${Date.now()}`, ...newSubject }]);
+  const updateSubject = (subjectId: string, updatedData: Partial<Omit<Subject, 'id'>>) => setSubjects(prev => prev.map(s => s.id === subjectId ? { ...s, ...updatedData } : s));
+  const deleteSubject = (subjectId: string) => setSubjects(prev => prev.filter(s => s.id !== subjectId));
+
+
   const contextValue = useMemo(() => ({
     user: currentUser,
     setUser: setUserAndPersist,
@@ -150,7 +200,15 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     addLesson,
     updateLesson,
     deleteLesson,
-  }), [currentUser, users, numericals, lessons]);
+    classes,
+    addClass,
+    updateClass,
+    deleteClass,
+    subjects,
+    addSubject,
+    updateSubject,
+    deleteSubject,
+  }), [currentUser, users, numericals, lessons, classes, subjects]);
 
   return (
     <UserContext.Provider value={contextValue}>

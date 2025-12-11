@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -12,6 +13,8 @@ import {
   LineChart,
   PlusSquare,
   Calculator,
+  Library,
+  BookCopy,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -77,6 +80,20 @@ export default function Header() {
                 >
                   <LineChart className="h-5 w-5" />
                   Users Analytics
+                </Link>
+                 <Link
+                  href="/admin/classes"
+                  className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
+                >
+                  <Library className="h-5 w-5" />
+                  Class Management
+                </Link>
+                 <Link
+                  href="/admin/subjects"
+                  className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
+                >
+                  <BookCopy className="h-5 w-5" />
+                  Subject Management
                 </Link>
                  <Link
                   href="/admin/lessons"

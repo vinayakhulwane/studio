@@ -1,3 +1,4 @@
+
 export type User = {
   id: string;
   email: string;
@@ -98,4 +99,15 @@ export type NumericalProblemVersion = {
   editorId: string;
   createdAt: string;
   changeSummary: string;
+};
+
+export type Class = {
+  id: string;
+  name: string;
+};
+
+export type Subject = {
+  id: string;
+  name: string;
+  classId: string;
 };
